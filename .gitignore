@@ -1,0 +1,49 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE / macOS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Downloaded datasets
+data/
+datasets/
+
+# Generated experiment results
+results/
+*_results/
+*.npz
+*.npy
+*.pt
+*.pth
+*.ckpt
+
+# Generated logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak
+*.zip
+
+# Generated root-level figures
+/landscape.png
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
