@@ -1,12 +1,11 @@
-
 #!/usr/bin/env python3
-"""Multidimensional Gaussian-energy neuron: 20 patterns, dimension x rho sweep.
+"""Multidimensional Gaussian-energy neuron: dimension x rho sweep.
 
-Same energy and Hebbian mixture as one_neuron_no_replay_rho.py.
-Stationary (interleaved) presentation of 20 patterns. Original-style regular
-RBF basis for d=1,2; independent ball basis for d>2 with coverage-aware width.
-No centers are placed deliberately at memories. Minima counts are lower bounds.
+Online adaptive Gaussian centers with Hebbian learning.
+Training noise is capped below the reference dimension:
+    tau(d) = input_noise * min(1, sqrt(noise_reference_dim / d))
 """
+
 import argparse
 import csv
 import json
@@ -26,18 +25,12 @@ def sample_domain(rng, n, d, radius):
         return rng.uniform(-radius, radius, size=(n, 1))
     x = rng.normal(size=(n, d))
     x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-15)
-    # Uniform in d-dimensional ball; radius fixed across dimensions.
-    x *= (radius * rng.random((n, 1)) ** (1.0 / d))
+    x *= radius * rng.random((n, 1)) ** (1.0 / d)
     return x
 
 
 def make_patterns(rng, n, d, radius, min_separation):
-    """Original-style separated input groups; d=1 uses evenly spaced points.
-
-    No farthest-point optimization (which previously changed the geometry).
-    """
     if d == 1:
-        # 20 points cannot be 0.68 apart inside [-1.7,1.7].
         return np.linspace(-radius, radius, n)[:, None]
     points = []
     for _ in range(n):
@@ -56,11 +49,6 @@ def make_patterns(rng, n, d, radius, min_separation):
 
 
 def make_basis(rng, d, radius, count):
-    """Fixed basis independent of patterns, no seeded attractors.
-
-    The d=2 default reproduces the old 19x19 grid over [-2.1,2.1].
-    For d>2, a full tensor grid is infeasible; use independent samples.
-    """
     if d == 1:
         return np.linspace(-2.1, 2.1, count)[:, None]
     if d == 2 and count == 361:
@@ -71,7 +59,8 @@ def make_basis(rng, d, radius, count):
 
 
 class Neuron:
-    """Online Gaussian allocation, with the original energy and rho learning rule."""
+    """Online Gaussian allocation with the original energy and Hebbian rule."""
+
     def __init__(self, centers, sigma, kappa, gamma, eta, decay,
                  novelty_threshold=1.5, max_basis=361, initial_weight=0.05):
         self.c = np.empty((0, centers.shape[1]), dtype=float)
@@ -114,7 +103,6 @@ class Neuron:
         return r.x
 
     def update(self, u, rho):
-        # Allocate only from incoming observations, never from ground-truth patterns.
         if len(self.c) == 0 or (len(self.c) < self.max_basis and
                                 np.min(np.linalg.norm(self.c - u, axis=1)) >
                                 self.novelty_threshold * self.sigma):
@@ -131,6 +119,15 @@ class Neuron:
         return self.relax(z)
 
 
+def min_curvature(model, z):
+    """Smallest Hessian eigenvalue via the low-rank Gram matrix."""
+    delta = z - model.c
+    wf = model.w * model.phi(z)
+    a0 = model.kappa + np.sum(wf) / model.sigma ** 2
+    b = delta * np.sqrt(np.maximum(wf, 0))[:, None] / model.sigma ** 2
+    return float(a0 - np.linalg.eigvalsh(b @ b.T)[-1]) if len(b) else float(a0)
+
+
 def find_minima(model, patterns, centers, clean, rng, extra_starts, tolerance):
     starts = np.concatenate([
         patterns, centers, clean,
@@ -141,9 +138,7 @@ def find_minima(model, patterns, centers, clean, rng, extra_starts, tolerance):
     for x in starts:
         z = model.relax(x)
         _, g = model.energy_grad(z)
-        if np.linalg.norm(g) > 1e-4:
-            continue
-        if np.linalg.eigvalsh(model.hessian(z))[0] <= 1e-6:
+        if np.linalg.norm(g) > 1e-4 or min_curvature(model, z) <= 1e-6:
             continue
         if not any(np.linalg.norm(z - p) < tolerance for p in minima):
             minima.append(z)
@@ -151,19 +146,14 @@ def find_minima(model, patterns, centers, clean, rng, extra_starts, tolerance):
 
 
 def energy_barriers(model, minima, n_neighbors, path_images, path_iters):
-    """Optimized discrete paths, approximate UPPER BOUNDS on true escape barriers.
-
-    Every path is optimized by minimizing a soft maximum of path energies,
-    with a spring regularizer to avoid image collapse. Both the straight path
-    and optimized path are checked; the lower maximum is reported. This is
-    *not* a certified saddle calculation.
-    """
+    """Approximate upper bounds on escape barriers from optimized paths."""
     m = len(minima)
     if m < 2:
         return np.nan
     distances = cdist(minima, minima)
     np.fill_diagonal(distances, np.inf)
     values = []
+
     for i in range(m):
         ei = model.energy_grad(minima[i])[0]
         best = np.inf
@@ -172,10 +162,10 @@ def energy_barriers(model, minima, n_neighbors, path_images, path_iters):
             t = np.linspace(0, 1, path_images + 2)[:, None]
             line = a + t * (b - a)
             original_peak = max(model.energy_grad(x)[0] for x in line)
+
             if path_iters <= 0:
                 peak = original_peak
             else:
-                # Smooth maximum objective; rescale by characteristic energy.
                 scale = max(abs(original_peak - ei),
                             abs(model.energy_grad(b)[0] - ei), 1e-3)
                 beta = 8.0 / scale
@@ -212,19 +202,19 @@ def energy_barriers(model, minima, n_neighbors, path_images, path_iters):
                     original_peak,
                     max(model.energy_grad(x)[0] for x in optimized)
                 )
+
             best = min(best, max(0., peak - ei))
         values.append(best)
     return float(np.median(values))
 
 
 def evaluate(model, patterns, rng, args, spacing):
-    # Include clean retrieval endpoints in minima discovery, rather than
-    # relying only on random multistart optimization.
     clean = np.array([model.retrieve(p) for p in patterns])
     minima = find_minima(
         model, patterns, model.c, clean, rng,
         args.extra_starts, args.merge_tol * spacing
     )
+
     if not len(minima):
         return dict(
             attractor_count=0, assigned_attractors=0,
@@ -235,21 +225,14 @@ def evaluate(model, patterns, rng, args, spacing):
         )
 
     labels = cdist(clean, minima).argmin(axis=1)
-    mismatch = (
-            np.linalg.norm(clean - minima[labels], axis=1)
-            > args.merge_tol * spacing * 2
-    )
+    mismatch = (np.linalg.norm(clean - minima[labels], axis=1) >
+                args.merge_tol * spacing * 2)
     labels[mismatch] = -1
-    counts = np.bincount(
-        labels[labels >= 0], minlength=len(minima)
-    )
-    exclusive = np.array([
-        k >= 0 and counts[k] == 1 for k in labels
-    ])
+    counts = np.bincount(labels[labels >= 0], minlength=len(minima))
+    exclusive = np.array([k >= 0 and counts[k] == 1 for k in labels])
 
     noise_levels = numbers(args.noise_levels, float)
-    accuracies = []
-    conditional = []
+    accuracies, conditional = [], []
     for eps in noise_levels:
         hit = 0
         for i, p in enumerate(patterns):
@@ -260,8 +243,8 @@ def evaluate(model, patterns, rng, args, spacing):
                 noise /= max(np.linalg.norm(noise), 1e-12)
                 end = model.retrieve(p + eps * spacing * noise)
                 hit += int(
-                    np.linalg.norm(end - minima[labels[i]])
-                    < args.merge_tol * spacing * 2
+                    np.linalg.norm(end - minima[labels[i]]) <
+                    args.merge_tol * spacing * 2
                 )
         accuracies.append(hit / (len(patterns) * args.trials))
         conditional.append(
@@ -269,41 +252,33 @@ def evaluate(model, patterns, rng, args, spacing):
             if exclusive.any() else np.nan
         )
 
-    # Conditional epsilon50 is defined relative to uniquely stored patterns.
     epsilon_50 = np.nan
     if exclusive.any():
         for k in range(1, len(noise_levels)):
-            if conditional[k] <= .5 < conditional[k-1]:
-                x0, x1 = noise_levels[k-1:k+1]
-                y0, y1 = conditional[k-1:k+1]
+            if conditional[k] <= .5 < conditional[k - 1]:
+                x0, x1 = noise_levels[k - 1:k + 1]
+                y0, y1 = conditional[k - 1:k + 1]
                 epsilon_50 = x0 + (0.5 - y0) * (x1 - x0) / (y1 - y0)
                 break
 
     barriers = (
-        energy_barriers(
-            model, minima, args.barrier_neighbors,
-            args.barrier_images, args.barrier_iters
-        ) if not args.skip_barriers else np.nan
+        energy_barriers(model, minima, args.barrier_neighbors,
+                        args.barrier_images, args.barrier_iters)
+        if not args.skip_barriers else np.nan
     )
-    curvature = min(
-        np.linalg.eigvalsh(model.hessian(x))[0] for x in minima
-    )
-    record = dict(
+    curvature = min(min_curvature(model, x) for x in minima)
+
+    return dict(
         attractor_count=len(minima),
         assigned_attractors=len(set(labels) - {-1}),
         exclusive_memories=int(exclusive.sum()),
         exclusive_memory_fraction=float(exclusive.mean()),
-        retrieval_accuracy=accuracies[
-            noise_levels.index(args.report_noise)
-        ],
-        conditional_recovery=conditional[
-            noise_levels.index(args.report_noise)
-        ],
+        retrieval_accuracy=accuracies[noise_levels.index(args.report_noise)],
+        conditional_recovery=conditional[noise_levels.index(args.report_noise)],
         epsilon_50=epsilon_50,
         median_energy_barrier=barriers,
         min_hessian_eigenvalue=float(curvature)
     )
-    return record
 
 
 def main():
@@ -312,29 +287,29 @@ def main():
     p.add_argument('--rhos', default='0.8,0.9,0.95,0.975,1.0')
     p.add_argument('--seeds', default='0,1,2,3,4')
     p.add_argument('--memories', type=int, default=20)
-    p.add_argument('--basis-count', type=int, default=361, help='Maximum adaptive Gaussian components')
-    p.add_argument('--novelty-threshold', type=float, default=1.5, help='Allocate when nearest center distance exceeds this multiple of sigma')
+    p.add_argument('--basis-count', type=int, default=361)
+    p.add_argument('--novelty-threshold', type=float, default=1.5)
     p.add_argument('--initial-weight', type=float, default=0.05)
     p.add_argument('--steps-per-pattern', type=int, default=1600)
     p.add_argument('--radius', type=float, default=1.7)
     p.add_argument('--min-separation', type=float, default=.68)
     p.add_argument('--sigma', type=float, default=.20)
-    p.add_argument('--sigma-reference-dim', type=float, default=2.0,
-                   help='Reference dimension for sqrt(d/reference_dim) bandwidth scaling')
+    p.add_argument('--sigma-reference-dim', type=float, default=2.0)
+    p.add_argument('--sigma-scaling', choices=['capped', 'sqrt'], default='capped')
+    p.add_argument('--sigma-cap', type=float, default=0.6)
     p.add_argument('--eta', type=float, default=.035)
     p.add_argument('--decay', type=float, default=0.)
     p.add_argument('--kappa', type=float, default=.12)
     p.add_argument('--input-pull', type=float, default=1.2)
-    p.add_argument('--input-noise', type=float, default=.06,
-                   help='Absolute per-coordinate Gaussian training noise')
+    p.add_argument('--input-noise', type=float, default=.06)
+    p.add_argument('--noise-scaling', choices=['fixed', 'fixed-norm'],
+                   default='fixed-norm')
+    p.add_argument('--noise-reference-dim', type=float, default=256.)
     p.add_argument('--extra-starts', type=int, default=100)
-    p.add_argument('--merge-tol', type=float, default=.08,
-                   help='Absolute tolerance for attractor matching')
+    p.add_argument('--merge-tol', type=float, default=.08)
     p.add_argument('--trials', type=int, default=10)
-    p.add_argument(
-        '--noise-levels',
-        default='0,0.05,0.1,0.2,0.3,0.5,0.75,1.0,1.5,2.0'
-    )
+    p.add_argument('--noise-levels',
+                   default='0,0.05,0.1,0.2,0.3,0.5,0.75,1.0,1.5,2.0')
     p.add_argument('--report-noise', type=float, default=.2)
     p.add_argument('--barrier-neighbors', type=int, default=3)
     p.add_argument('--barrier-images', type=int, default=12)
@@ -346,12 +321,13 @@ def main():
     dims = numbers(a.dims, int)
     rhos = numbers(a.rhos, float)
     seeds = numbers(a.seeds, int)
-    if not dims or min(dims) < 1 or not rhos or any(
-            not 0 <= r <= 1 for r in rhos
-    ):
+
+    if not dims or min(dims) < 1 or not rhos or any(not 0 <= r <= 1 for r in rhos):
         p.error('Dimensions must be positive and rho in [0,1]')
-    if a.sigma <= 0 or a.sigma_reference_dim <= 0:
-        p.error('--sigma and --sigma-reference-dim must be positive')
+    if a.sigma <= 0 or a.sigma_reference_dim <= 0 or a.sigma_cap <= 0:
+        p.error('Sigma parameters must be positive')
+    if a.noise_reference_dim <= 0 or a.input_noise < 0:
+        p.error('Noise reference dimension must be positive and noise nonnegative')
     if a.report_noise not in numbers(a.noise_levels, float):
         p.error('--report-noise must appear in --noise-levels')
 
@@ -362,53 +338,58 @@ def main():
 
     for seed in seeds:
         for d in dims:
-            rng = np.random.default_rng(
-                np.random.SeedSequence([seed, d, 1001])
-            )
+            rng = np.random.default_rng(np.random.SeedSequence([seed, d, 1001]))
             patterns = make_patterns(
                 rng, a.memories, d, a.radius, a.min_separation
             )
             basis = make_basis(
-                np.random.default_rng(
-                    np.random.SeedSequence([seed, d, 2002])
-                ),
+                np.random.default_rng(np.random.SeedSequence([seed, d, 2002])),
                 d, a.radius, a.basis_count
             )
 
             dd = cdist(patterns, patterns)
             np.fill_diagonal(dd, np.inf)
             spacing = float(np.median(dd.min(axis=1)))
-            basis_dist = cdist(patterns, basis).min(axis=1)
-            sigma = a.sigma * np.sqrt(d / a.sigma_reference_dim)
-            coverage = float(np.median(basis_dist) / sigma)
 
-            # Identical training samples and order for every rho.
+            sigma_raw = a.sigma * np.sqrt(d / a.sigma_reference_dim)
+            sigma = (min(sigma_raw, a.sigma_cap)
+                     if a.sigma_scaling == 'capped' else sigma_raw)
+
+            # Capped noise: constant through 256D, decreasing above 256D.
+            noise_sd = (
+                a.input_noise * min(1., np.sqrt(a.noise_reference_dim / d))
+                if a.noise_scaling == 'fixed-norm' else a.input_noise
+            )
+            noise_rms = noise_sd * np.sqrt(d)
+
+            print(
+                f'seed={seed} d={d} sigma={sigma:.5f} '
+                f'scaling={a.sigma_scaling} noise_sd={noise_sd:.6f} '
+                f'noise_rms={noise_rms:.4f}',
+                flush=True
+            )
+
             train_rng = np.random.default_rng(
                 np.random.SeedSequence([seed, d, 3003])
             )
             order = train_rng.integers(
                 a.memories, size=a.memories * a.steps_per_pattern
             )
-            noise = train_rng.normal(
-                0, a.input_noise, size=(len(order), d)
-            )
             models = {
                 rho: Neuron(
-                    basis, sigma, a.kappa,
-                    a.input_pull, a.eta, a.decay,
+                    basis, sigma, a.kappa, a.input_pull, a.eta, a.decay,
                     a.novelty_threshold, a.basis_count, a.initial_weight
                 )
                 for rho in rhos
             }
 
             for t, ix in enumerate(order):
-                u = patterns[ix] + noise[t]
+                u = patterns[ix] + train_rng.normal(0, noise_sd, size=d)
                 for rho in rhos:
                     models[rho].update(u, rho)
                 if (t + 1) % max(1, len(order) // 4) == 0:
                     print(
-                        f'seed={seed} d={d} '
-                        f'training {t+1}/{len(order)}',
+                        f'seed={seed} d={d} training {t+1}/{len(order)}',
                         flush=True
                     )
 
@@ -418,17 +399,20 @@ def main():
                         seed, d, int(round(rho * 10000)), 4004
                     ])
                 )
-                metrics = evaluate(
-                    models[rho], patterns, ev_rng, a, spacing
-                )
+                metrics = evaluate(models[rho], patterns, ev_rng, a, spacing)
                 learned_dist = cdist(patterns, models[rho].c).min(axis=1)
+
                 row = dict(
                     seed=seed, dimension=d, rho=rho,
-                    memories=a.memories, basis_count=len(models[rho].c), allocations=models[rho].allocations,
-                    sigma=sigma, pattern_spacing=spacing,
-                    basis_coverage_ratio=float(np.median(learned_dist) / sigma), **metrics
+                    memories=a.memories, basis_count=len(models[rho].c),
+                    allocations=models[rho].allocations,
+                    sigma=sigma, noise_sd=noise_sd, noise_rms=noise_rms,
+                    pattern_spacing=spacing,
+                    basis_coverage_ratio=float(np.median(learned_dist) / sigma),
+                    **metrics
                 )
                 rows.append(row)
+
                 print(
                     f'seed={seed} d={d} rho={rho:g} '
                     f'minima={row["attractor_count"]} '
@@ -438,43 +422,31 @@ def main():
                     f'barrier={row["median_energy_barrier"]:.3g}',
                     flush=True
                 )
-                with (out / 'all_results.csv').open(
-                        'w', newline=''
-                ) as f:
-                    w = csv.DictWriter(f, fieldnames=list(row))
+
+                with (out / 'all_results.csv').open('w', newline='') as f:
+                    w = csv.DictWriter(f, fieldnames=list(rows[0]))
                     w.writeheader()
                     w.writerows(rows)
 
     keys = [
-        'attractor_count',
-        'exclusive_memory_fraction',
-        'retrieval_accuracy',
-        'epsilon_50',
-        'median_energy_barrier',
-        'min_hessian_eigenvalue',
+        'attractor_count', 'exclusive_memory_fraction', 'retrieval_accuracy',
+        'epsilon_50', 'median_energy_barrier', 'min_hessian_eigenvalue',
         'basis_coverage_ratio', 'basis_count', 'allocations'
     ]
     summary = []
+
     for d in dims:
         for rho in rhos:
             selected = [
-                r for r in rows
-                if r['dimension'] == d and r['rho'] == rho
+                r for r in rows if r['dimension'] == d and r['rho'] == rho
             ]
-            result = dict(
-                dimension=d, rho=rho, n_seeds=len(selected)
-            )
+            result = dict(dimension=d, rho=rho, n_seeds=len(selected))
             for k in keys:
-                v = np.array(
-                    [r[k] for r in selected], dtype=float
-                )
+                v = np.array([r[k] for r in selected], dtype=float)
                 finite = v[np.isfinite(v)]
-                result[k + '_mean'] = (
-                    float(finite.mean()) if len(finite) else np.nan
-                )
+                result[k + '_mean'] = float(finite.mean()) if len(finite) else np.nan
                 result[k + '_sd'] = (
-                    float(finite.std(ddof=1))
-                    if len(finite) > 1 else np.nan
+                    float(finite.std(ddof=1)) if len(finite) > 1 else np.nan
                 )
                 result[k + '_n_valid'] = len(finite)
             summary.append(result)
@@ -483,6 +455,7 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(summary[0]))
         w.writeheader()
         w.writerows(summary)
+
     print('Saved:', out.resolve(), flush=True)
 
 
