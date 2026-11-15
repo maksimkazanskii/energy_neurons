@@ -339,9 +339,17 @@ def main():
     for seed in seeds:
         for d in dims:
             rng = np.random.default_rng(np.random.SeedSequence([seed, d, 1001]))
-            patterns = make_patterns(
-                rng, a.memories, d, a.radius, a.min_separation
-            )
+            try:
+                patterns = make_patterns(
+                    rng, a.memories, d, a.radius, a.min_separation
+                )
+            except RuntimeError as exc:
+                print(
+                    f"SKIPPED seed={seed} d={d} "
+                    f"memories={a.memories}: {exc}",
+                    flush=True,
+                )
+            continue
             basis = make_basis(
                 np.random.default_rng(np.random.SeedSequence([seed, d, 2002])),
                 d, a.radius, a.basis_count
