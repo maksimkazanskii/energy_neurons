@@ -43,7 +43,7 @@ def draw(ax, df, metric, ylabel, xcol, title, panel, fraction=False, legend=True
     ax.set_xlabel('Number of target memories $N$' if xcol=='memories' else r'Gaussian width $\sigma$')
     ax.set_xticks([0.1,0.3,0.5,0.7,0.9,1.0] if xcol=='sigma' else sorted(df[xcol].dropna().unique()))
     ax.set_ylabel(ylabel)
-    ax.set_title(title,pad=8,fontsize=11)
+    #ax.set_title(title,pad=8,fontsize=11)
     # Panel letters are anchored to each axes, not the plotted data.
     ax.set_title(f'({panel})', loc='left', fontweight='bold', fontsize=13, pad=8)
     if fraction: ax.set_ylim(-.03,1.05)

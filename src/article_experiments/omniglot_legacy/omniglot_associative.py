@@ -1,0 +1,135 @@
+"""Task-free, label-free associative memory benchmark. Python 3.10+, torch, torchvision, numpy."""
+import argparse, csv, time
+from pathlib import Path
+import numpy as np
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+def embeddings(a):
+    if Path(a.cache).exists():
+        return torch.load(a.cache, map_location='cpu', weights_only=True).float()
+    from torchvision import datasets, models, transforms
+    weights=models.ResNet50_Weights.DEFAULT
+    transform=transforms.Compose([transforms.Grayscale(3),weights.transforms()])
+    ds=torch.utils.data.ConcatDataset([datasets.Omniglot(a.data,background=b,download=True,transform=transform) for b in (True,False)])
+    net=models.resnet50(weights=weights); net.fc=nn.Identity(); net.eval().to(a.device)
+    chunks=[]
+    with torch.inference_mode():
+        for x,_ in torch.utils.data.DataLoader(ds,batch_size=a.extract_batch,num_workers=0):
+            chunks.append(net(x.to(a.device)).cpu())
+    x=torch.cat(chunks); Path(a.cache).parent.mkdir(parents=True,exist_ok=True); torch.save(x,a.cache); return x
+
+def corrupt(x,noise,mask,g):
+    keep=torch.rand(x.shape,generator=g)>=mask
+    return (x+noise*torch.randn(x.shape,generator=g))*keep,keep
+
+class Bank:
+    def __init__(self,a,d,kind,seed):
+        self.a=a; self.kind=kind; self.d=d; self.rng=np.random.default_rng(seed); self.n=0
+        self.m=a.units if kind in ('energy','allocation','fixed','one_step','local_rbf') else 1
+        self.k=d//self.m; self.cap=(a.budget-8*self.m)//(4*self.m*(self.k+1)); self.cap=max(1,self.cap)
+        self.c=torch.zeros(self.m,self.cap,self.k,device=a.device); self.w=torch.zeros(self.m,self.cap,device=a.device); self.count=torch.zeros(self.m,dtype=torch.long,device=a.device)
+    def distances(self,x,keep=None):
+        # x: batch, units, dimensions; output batch, units, slots
+        if keep is None: return (x.square().sum(-1,keepdim=True)+self.c.square().sum(-1)[None]-2*torch.einsum('bmd,mkd->bmk',x,self.c)).clamp_min(0)
+        return ( (x.square()*keep).sum(-1,keepdim=True)+torch.einsum('bmd,mkd->bmk',keep.float(),self.c.square())-2*torch.einsum('bmd,mkd->bmk',x*keep,self.c)).clamp_min(0)*self.k/keep.sum(-1,keepdim=True).clamp_min(1)
+    def valid(self): return torch.arange(self.cap,device=self.c.device)[None,:]<self.count[:,None]
+    @torch.no_grad()
+    def update(self,x):
+        x=x.reshape(-1,self.m,self.k); self.n+=1
+        if self.kind in ('knn','hopfield'):
+            j=self.n-1 if self.n<=self.cap else int(self.rng.integers(self.n))
+            if j<self.cap: self.c[0,j]=x[0,0]; self.w[0,j]=1; self.count[0]=min(self.n,self.cap)
+            return
+        dist=self.distances(x)[0].masked_fill(~self.valid(),float('inf')); nearest,idx=dist.min(-1)
+        for i in range(self.m):
+            n=int(self.count[i]); j=int(idx[i]); new=n==0 or ((self.kind!='fixed' or self.n<=self.a.warmup) and nearest[i]>self.a.novelty**2*self.a.sigma**2*self.k)
+            if new and n<self.cap:
+                self.c[i,n]=x[0,i]; self.w[i,n]=1; self.count[i]+=1
+            elif self.kind in ('rbf','local_rbf') and n:
+                self.c[i,j].lerp_(x[0,i],self.a.center_eta)
+        if self.kind in ('energy','one_step'):
+            phi=torch.exp(-self.distances(x)[0]/(2*self.a.sigma**2*self.k))*self.valid()
+            z=self.retrieve(x.reshape(1,-1),torch.ones_like(x.reshape(1,-1),dtype=torch.bool)).reshape(1,self.m,self.k)
+            post=torch.exp(-self.distances(z)[0]/(2*self.a.sigma**2*self.k))*self.valid()
+            self.w.add_(self.a.eta*phi*(self.a.rho*phi+(1-self.a.rho)*post)).clamp_(max=10)
+    @torch.no_grad()
+    def retrieve(self,q,keep):
+        x=q.reshape(-1,self.m,self.k); mask=keep.reshape_as(x); valid=self.valid(); z=x.clone()
+        if self.kind=='knn':
+            idx=self.distances(x,mask).masked_fill(~valid,float('inf')).argmin(-1)
+            return self.c[torch.arange(self.m,device=q.device)[None],idx].reshape_as(q)
+        if self.kind in ('rbf','local_rbf','hopfield'):
+            p=(-self.distances(x,mask)/(2*self.a.sigma**2*self.k)).masked_fill(~valid,-1e9).softmax(-1)*valid
+            return torch.einsum('bmk,mkd->bmd',p,self.c).reshape_as(q)
+        # Gradient descent on Gaussian-well energy plus observed-coordinate fidelity.
+        s2=self.a.sigma**2*self.k
+        for _ in range(1 if self.kind=='one_step' else self.a.steps):
+            p=torch.exp(-self.distances(z)/(2*s2))*self.w*valid
+            grad=(p.sum(-1,keepdim=True)*z-torch.einsum('bmk,mkd->bmd',p,self.c))/s2+self.a.gamma*mask*(z-x)
+            z=z-self.a.step_size*grad.clamp(-5,5)
+        return z.reshape_as(q)
+    def bytes(self): return sum(t.numel()*t.element_size() for t in (self.c,self.w,self.count))
+
+class AE:
+    def __init__(self,a,d,kind,seed):
+        self.a=a; self.kind=kind; self.rng=np.random.default_rng(seed); self.g=torch.Generator().manual_seed(seed); self.n=0
+        # SGD without momentum: no persistent optimizer tensors.
+        reserve=a.budget//2 if kind=='ae_replay' else 0
+        h=max(1,( (a.budget-reserve)//4-d)//(2*d+1)); h=min(h,a.ae_width)
+        self.net=nn.Sequential(nn.Linear(d,h),nn.ReLU(),nn.Linear(h,d)).to(a.device); self.opt=torch.optim.SGD(self.net.parameters(),lr=a.lr)
+        self.cap=reserve//(4*d); self.buf=torch.zeros(self.cap,d,device=a.device)
+    def update(self,x):
+        self.n+=1; y=x
+        if self.cap and self.n>1:
+            ids=self.rng.integers(min(self.n-1,self.cap),size=min(16,self.n-1)); y=torch.cat([x,self.buf[ids]])
+        q,_=corrupt(y.cpu(),self.a.train_noise,self.a.train_mask,self.g); self.opt.zero_grad(); F.mse_loss(self.net(q.to(y.device)),y).backward(); self.opt.step()
+        if self.cap:
+            j=self.n-1 if self.n<=self.cap else int(self.rng.integers(self.n))
+            if j<self.cap:self.buf[j]=x[0]
+    @torch.no_grad()
+    def retrieve(self,q,keep): return self.net(q)
+    def bytes(self): return 4*sum(p.numel() for p in self.net.parameters())+4*self.buf.numel()
+
+def run(a,x,seed):
+    g=torch.Generator().manual_seed(seed); torch.manual_seed(seed)
+    ids=torch.randperm(len(x),generator=g)[:a.memories]; x=x[ids]; d=x.shape[1]
+    # Data-independent random orthogonal projection; no fitting on future observations.
+    if d>a.dim:
+        p=torch.linalg.qr(torch.randn(d,a.dim,generator=g),mode='reduced').Q; x=x@p
+    x=F.normalize(x,dim=1)*x.shape[1]**.5; d=x.shape[1]; assert d%a.units==0
+    checkpoints=sorted(set([n for n in a.checkpoints if n<=len(x)]+[len(x)])); out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
+    for kind in a.models:
+        model=AE(a,d,kind,seed) if kind.startswith('ae') else Bank(a,d,kind,seed)
+        if kind=='identity':
+            model.update=lambda x: None; model.retrieve=lambda q,k:q; model.bytes=lambda:0
+        if model.bytes()>a.budget: raise ValueError(f'{kind}: budget too small ({model.bytes()} bytes)')
+        rows=[]; peaks={}; update_time=0
+        for i,v in enumerate(x,1):
+            t=time.perf_counter(); model.update(v[None].to(a.device)); update_time+=time.perf_counter()-t
+            if i not in checkpoints:continue
+            # Fixed query subset for each acquisition prefix; evaluate all if eval_limit=0.
+            ix=torch.arange(i) if not a.eval_limit else torch.arange(min(i,a.eval_limit)) if i<=a.eval_limit else torch.cat([torch.arange(a.eval_limit//2),torch.randperm(i-a.eval_limit//2,generator=torch.Generator().manual_seed(seed+77))[:a.eval_limit-a.eval_limit//2]+a.eval_limit//2])
+            ref=x[:i].to(a.device); target=x[ix]
+            for noise in a.noises:
+                for mask in a.masks:
+                    pairs=[corrupt(v[None],noise,mask,torch.Generator().manual_seed(seed+123+int(j)*1009)) for j,v in zip(ix,target)]; q=torch.cat([p[0] for p in pairs]); k=torch.cat([p[1] for p in pairs]); correct=[]; errors=[]; t=time.perf_counter()
+                    for start in range(0,len(ix),a.eval_batch):
+                        end=start+a.eval_batch; z=model.retrieve(q[start:end].to(a.device),k[start:end].to(a.device)); truth=target[start:end].to(a.device)
+                        # Oracle gallery used ONLY for evaluation, never by learner.
+                        pred=(2*z@ref.T-ref.square().sum(1)).argmax(1).cpu(); correct.extend((pred==ix[start:end]).tolist()); errors.extend((z-truth).square().mean(1).cpu().tolist())
+                    elapsed=time.perf_counter()-t; key=(noise,mask); old=peaks.setdefault(key,{})
+                    forget=[max(0,old[int(j)]-float(c)) for j,c in zip(ix,correct) if int(j) in old]
+                    for j,c in zip(ix,correct):old[int(j)]=max(old.get(int(j),0),float(c))
+                    row=dict(model=kind,seed=seed,seen=i,noise=noise,mask=mask,retrieval=np.mean(correct),mse=np.mean(errors),forgetting=np.mean(forget) if forget else 0,bytes=model.bytes(),update_seconds=update_time,query_seconds=elapsed,queries=len(ix)); rows.append(row); print(row,flush=True)
+            with open(out/f'{kind}_{seed}.csv','w',newline='') as f:
+                w=csv.DictWriter(f,fieldnames=rows[0]); w.writeheader(); w.writerows(rows)
+
+def main():
+    p=argparse.ArgumentParser(); p.add_argument('--data',default='data/omniglot'); p.add_argument('--cache',default='cache/omniglot_resnet50.pt'); p.add_argument('--out',default='results/omniglot_memory'); p.add_argument('--device',default='cpu'); p.add_argument('--models',nargs='+',default=['identity','knn','rbf','hopfield','local_rbf','fixed','allocation','one_step','energy','ae','ae_replay'],choices=['identity','knn','rbf','hopfield','local_rbf','fixed','allocation','one_step','energy','ae','ae_replay']); p.add_argument('--seeds',nargs='+',type=int,default=[0]); p.add_argument('--checkpoints',nargs='+',type=int,default=[100,500,1000,5000,10000]); p.add_argument('--noises',nargs='+',type=float,default=[0,.2,.5]); p.add_argument('--masks',nargs='+',type=float,default=[0,.25,.5]);
+    for k,v in dict(memories=1000,dim=256,units=16,budget=262144,steps=8,eval_limit=500,eval_batch=16,extract_batch=64,threads=4,ae_width=256,warmup=100).items():p.add_argument('--'+k.replace('_','-'),type=int,default=v)
+    for k,v in dict(sigma=.25,novelty=2.,eta=.035,rho=.95,gamma=1.2,step_size=.1,center_eta=.05,lr=.01,train_noise=.2,train_mask=.25).items():p.add_argument('--'+k.replace('_','-'),type=float,default=v)
+    p.add_argument('--synthetic',action='store_true'); a=p.parse_args(); torch.set_num_threads(a.threads); x=torch.randn(a.memories,a.dim,generator=torch.Generator().manual_seed(42)) if a.synthetic else embeddings(a)
+    for seed in a.seeds:run(a,x,seed)
+if __name__=='__main__':main()

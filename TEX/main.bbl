@@ -1,0 +1,394 @@
+\begin{thebibliography}{53}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Aljundi et~al.(2019)Aljundi, Kelchtermans, and
+  Tuytelaars]{aljundi2019task}
+Aljundi, R., Kelchtermans, K., and Tuytelaars, T.
+\newblock Task-free continual learning.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition}, 2019.
+
+\bibitem[Ba et~al.(2016)Ba, Hinton, Mnih, Leibo, and Ionescu]{ba2016fast}
+Ba, J., Hinton, G.~E., Mnih, V., Leibo, J.~Z., and Ionescu, C.
+\newblock Using fast weights to attend to the recent past.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~29, 2016.
+
+\bibitem[Bai et~al.(2019)Bai, Kolter, and Koltun]{bai2019deep}
+Bai, S., Kolter, J.~Z., and Koltun, V.
+\newblock Deep equilibrium models.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~32, 2019.
+\newblock URL \url{https://arxiv.org/abs/1909.01377}.
+
+\bibitem[Beck(2017)]{beck2017first}
+Beck, A.
+\newblock \emph{First-Order Methods in Optimization}.
+\newblock SIAM, 2017.
+\newblock \doi{10.1137/1.9781611974997}.
+
+\bibitem[Broomhead \& Lowe(1988)Broomhead and Lowe]{broomhead1988}
+Broomhead, D.~S. and Lowe, D.
+\newblock Multivariable functional interpolation and adaptive networks.
+\newblock \emph{Complex Systems}, 2\penalty0 (3):\penalty0 321--355, 1988.
+
+\bibitem[Buzzega et~al.(2020)Buzzega, Boschini, Porrello, Abati, and
+  Calderara]{buzzega2020dark}
+Buzzega, P., Boschini, M., Porrello, A., Abati, D., and Calderara, S.
+\newblock Dark experience for general continual learning: A strong, simple
+  baseline.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~33, pp.\  15920--15930, 2020.
+
+\bibitem[Carpenter \& Grossberg(1987)Carpenter and
+  Grossberg]{carpenter1987massively}
+Carpenter, G.~A. and Grossberg, S.
+\newblock A massively parallel architecture for a self-organizing neural
+  pattern recognition machine.
+\newblock \emph{Computer Vision, Graphics, and Image Processing}, 37\penalty0
+  (1):\penalty0 54--115, 1987.
+\newblock \doi{10.1016/S0734-189X(87)80014-2}.
+
+\bibitem[Carreira-Perpinan(2000)]{carreira2000mode}
+Carreira-Perpinan, M.~A.
+\newblock Mode-finding for mixtures of gaussian distributions.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 22\penalty0 (11):\penalty0 1318--1323, 2000.
+\newblock \doi{10.1109/34.888716}.
+
+\bibitem[Carreira-Perpinan(2007)]{carreira2007gaussian}
+Carreira-Perpinan, M.~A.
+\newblock Gaussian mean-shift is an em algorithm.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 29\penalty0 (5):\penalty0 767--776, 2007.
+\newblock \doi{10.1109/TPAMI.2007.1057}.
+
+\bibitem[Carreira-Perpi{\~n}{\'a}n \& Williams(2003)Carreira-Perpi{\~n}{\'a}n
+  and Williams]{carreiraperpinan2003number}
+Carreira-Perpi{\~n}{\'a}n, M.~{\'A}. and Williams, C. K.~I.
+\newblock On the number of modes of a {Gaussian} mixture.
+\newblock In \emph{Scale Space Methods in Computer Vision}, volume 2695 of
+  \emph{Lecture Notes in Computer Science}, pp.\  625--640. Springer, 2003.
+\newblock \doi{10.1007/3-540-44935-3_44}.
+
+\bibitem[Chrysakis \& Moens(2023)Chrysakis and Moens]{chrysakis2023simulating}
+Chrysakis, A. and Moens, M.-F.
+\newblock Simulating task-free continual learning streams from existing
+  datasets.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition Workshops}, 2023.
+
+\bibitem[Comaniciu \& Meer(2002)Comaniciu and Meer]{comaniciu2002mean}
+Comaniciu, D. and Meer, P.
+\newblock Mean shift: A robust approach toward feature space analysis.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 24\penalty0 (5):\penalty0 603--619, 2002.
+\newblock \doi{10.1109/34.1000236}.
+
+\bibitem[Cover \& Hart(1967)Cover and Hart]{cover1967nearest}
+Cover, T.~M. and Hart, P.~E.
+\newblock Nearest neighbor pattern classification.
+\newblock \emph{IEEE Transactions on Information Theory}, 13\penalty0
+  (1):\penalty0 21--27, 1967.
+\newblock \doi{10.1109/TIT.1967.1053964}.
+
+\bibitem[Dauphin et~al.(2014)Dauphin, Pascanu, Gulcehre, Cho, Ganguli, and
+  Bengio]{dauphin2014}
+Dauphin, Y.~N., Pascanu, R., Gulcehre, C., Cho, K., Ganguli, S., and Bengio, Y.
+\newblock Identifying and attacking the saddle point problem in
+  high-dimensional non-convex optimization.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~27, 2014.
+
+\bibitem[Doye \& Wales(2002)Doye and Wales]{doye2002}
+Doye, J. P.~K. and Wales, D.~J.
+\newblock Saddle points and dynamics of {Lennard-Jones} clusters, solids, and
+  supercooled liquids.
+\newblock \emph{The Journal of Chemical Physics}, 116\penalty0 (9):\penalty0
+  3777--3788, 2002.
+\newblock \doi{10.1063/1.1436470}.
+
+\bibitem[Dudani(1976)]{dudani1976distance}
+Dudani, S.~A.
+\newblock The distance-weighted k-nearest-neighbor rule.
+\newblock \emph{IEEE Transactions on Systems, Man, and Cybernetics},
+  SMC-6\penalty0 (4):\penalty0 325--327, 1976.
+\newblock \doi{10.1109/TSMC.1976.5408784}.
+
+\bibitem[Fritzke(1995)]{fritzke1995growing}
+Fritzke, B.
+\newblock A growing neural gas network learns topologies.
+\newblock In Tesauro, G., Touretzky, D.~S., and Leen, T.~K. (eds.),
+  \emph{Advances in Neural Information Processing Systems}, volume~7, pp.\
+  625--632. MIT Press, 1995.
+
+\bibitem[Fukunaga \& Hostetler(1975)Fukunaga and
+  Hostetler]{fukunaga1975estimation}
+Fukunaga, K. and Hostetler, L.~D.
+\newblock The estimation of the gradient of a density function, with
+  applications in pattern recognition.
+\newblock \emph{IEEE Transactions on Information Theory}, 21\penalty0
+  (1):\penalty0 32--40, 1975.
+\newblock \doi{10.1109/TIT.1975.1055330}.
+
+\bibitem[Graves et~al.(2014)Graves, Wayne, and Danihelka]{graves2014neural}
+Graves, A., Wayne, G., and Danihelka, I.
+\newblock Neural turing machines.
+\newblock \emph{arXiv preprint arXiv:1410.5401}, 2014.
+
+\bibitem[Graves et~al.(2016)Graves, Wayne, Reynolds, Harley, Danihelka,
+  Grabska-Barwi{\'n}ska, G{\'o}mez~Colmenarejo, Grefenstette, Ramalho, Agapiou,
+  Puigdom{\`e}nech~Badia, Hermann, Zwols, Ostrovski, Cain, King, Summerfield,
+  Blunsom, Kavukcuoglu, and Hassabis]{graves2016hybrid}
+Graves, A., Wayne, G., Reynolds, M., Harley, T., Danihelka, I.,
+  Grabska-Barwi{\'n}ska, A., G{\'o}mez~Colmenarejo, S., Grefenstette, E.,
+  Ramalho, T., Agapiou, J., Puigdom{\`e}nech~Badia, A., Hermann, K.~M., Zwols,
+  Y., Ostrovski, G., Cain, A., King, H., Summerfield, C., Blunsom, P.,
+  Kavukcuoglu, K., and Hassabis, D.
+\newblock Hybrid computing using a neural network with dynamic external memory.
+\newblock \emph{Nature}, 538\penalty0 (7626):\penalty0 471--476, 2016.
+\newblock \doi{10.1038/nature20101}.
+
+\bibitem[He et~al.(2016)He, Zhang, Ren, and Sun]{he2016deep}
+He, K., Zhang, X., Ren, S., and Sun, J.
+\newblock Deep residual learning for image recognition.
+\newblock In \emph{Proceedings of the IEEE Conference on Computer Vision and
+  Pattern Recognition}, pp.\  770--778, 2016.
+
+\bibitem[Hebb(1949)]{hebb1949organization}
+Hebb, D.~O.
+\newblock \emph{The Organization of Behavior: A Neuropsychological Theory}.
+\newblock Wiley, 1949.
+
+\bibitem[Hopfield(1982)]{hopfield1982}
+Hopfield, J.~J.
+\newblock Neural networks and physical systems with emergent collective
+  computational abilities.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 79\penalty0
+  (8):\penalty0 2554--2558, 1982.
+\newblock \doi{10.1073/pnas.79.8.2554}.
+
+\bibitem[Hopfield(1984)]{hopfield1984neurons}
+Hopfield, J.~J.
+\newblock Neurons with graded response have collective computational properties
+  like those of two-state neurons.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 81\penalty0
+  (10):\penalty0 3088--3092, 1984.
+\newblock \doi{10.1073/pnas.81.10.3088}.
+
+\bibitem[Kanerva(1988)]{kanerva1988sparse}
+Kanerva, P.
+\newblock \emph{Sparse Distributed Memory}.
+\newblock MIT Press, 1988.
+
+\bibitem[Kirkpatrick et~al.(2017)Kirkpatrick, Pascanu, Rabinowitz, Veness,
+  Desjardins, Rusu, Milan, Quan, Ramalho, Grabska-Barwinska, Hassabis, Clopath,
+  Kumaran, and Hadsell]{kirkpatrick2017overcoming}
+Kirkpatrick, J., Pascanu, R., Rabinowitz, N., Veness, J., Desjardins, G., Rusu,
+  A.~A., Milan, K., Quan, J., Ramalho, T., Grabska-Barwinska, A., Hassabis, D.,
+  Clopath, C., Kumaran, D., and Hadsell, R.
+\newblock Overcoming catastrophic forgetting in neural networks.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 114\penalty0
+  (13):\penalty0 3521--3526, 2017.
+\newblock \doi{10.1073/pnas.1611835114}.
+
+\bibitem[Kohonen(1982)]{kohonen1982self}
+Kohonen, T.
+\newblock Self-organized formation of topologically correct feature maps.
+\newblock \emph{Biological Cybernetics}, 43\penalty0 (1):\penalty0 59--69,
+  1982.
+\newblock \doi{10.1007/BF00337288}.
+
+\bibitem[Krizhevsky(2009)]{krizhevsky2009learning}
+Krizhevsky, A.
+\newblock Learning multiple layers of features from tiny images.
+\newblock Technical report, University of Toronto, 2009.
+
+\bibitem[Krotov \& Hopfield(2016)Krotov and Hopfield]{krotov2016dense}
+Krotov, D. and Hopfield, J.~J.
+\newblock Dense associative memory for pattern recognition.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~29, 2016.
+
+\bibitem[Lake et~al.(2015)Lake, Salakhutdinov, and Tenenbaum]{lake2015human}
+Lake, B.~M., Salakhutdinov, R., and Tenenbaum, J.~B.
+\newblock Human-level concept learning through probabilistic program induction.
+\newblock \emph{Science}, 350\penalty0 (6266):\penalty0 1332--1338, 2015.
+\newblock \doi{10.1126/science.aab3050}.
+
+\bibitem[Lang \& Witbrock(1988)Lang and Witbrock]{lang1988learning}
+Lang, K.~J. and Witbrock, M.~J.
+\newblock Learning to tell two spirals apart.
+\newblock In Touretzky, D.~S., Hinton, G.~E., and Sejnowski, T.~J. (eds.),
+  \emph{Proceedings of the 1988 Connectionist Models Summer School}, pp.\
+  52--59. Morgan Kaufmann, 1988.
+
+\bibitem[McCloskey \& Cohen(1989)McCloskey and Cohen]{mccloskey1989}
+McCloskey, M. and Cohen, N.~J.
+\newblock Catastrophic interference in connectionist networks: The sequential
+  learning problem.
+\newblock In \emph{Psychology of Learning and Motivation}, volume~24, pp.\
+  109--165. Academic Press, 1989.
+
+\bibitem[Mensink et~al.(2013)Mensink, Verbeek, Perronnin, and
+  Csurka]{mensink2013distance}
+Mensink, T., Verbeek, J., Perronnin, F., and Csurka, G.
+\newblock Distance-based image classification: Generalizing to new classes at
+  near-zero cost.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 35\penalty0 (11):\penalty0 2624--2637, 2013.
+\newblock \doi{10.1109/TPAMI.2013.83}.
+
+\bibitem[Miconi et~al.(2018)Miconi, Stanley, and
+  Clune]{miconi2018differentiable}
+Miconi, T., Stanley, K., and Clune, J.
+\newblock Differentiable plasticity: Training plastic neural networks with
+  backpropagation.
+\newblock In \emph{Proceedings of the 35th International Conference on Machine
+  Learning}, volume~80 of \emph{Proceedings of Machine Learning Research}, pp.\
+   3559--3568. PMLR, 2018.
+\newblock URL \url{https://proceedings.mlr.press/v80/miconi18a.html}.
+
+\bibitem[Moody \& Darken(1989)Moody and Darken]{moody1989fast}
+Moody, J. and Darken, C.~J.
+\newblock Fast learning in networks of locally-tuned processing units.
+\newblock \emph{Neural Computation}, 1\penalty0 (2):\penalty0 281--294, 1989.
+\newblock \doi{10.1162/neco.1989.1.2.281}.
+
+\bibitem[Nadaraya(1964)]{nadaraya1964estimating}
+Nadaraya, E.~A.
+\newblock On estimating regression.
+\newblock \emph{Theory of Probability and Its Applications}, 9\penalty0
+  (1):\penalty0 141--142, 1964.
+\newblock \doi{10.1137/1109020}.
+
+\bibitem[Nowicki \& Siegelmann(2010)Nowicki and
+  Siegelmann]{nowicki2010flexible}
+Nowicki, D. and Siegelmann, H.
+\newblock Flexible kernel memory.
+\newblock \emph{PLoS ONE}, 5\penalty0 (6):\penalty0 e10955, 2010.
+\newblock \doi{10.1371/journal.pone.0010955}.
+
+\bibitem[Nowicki et~al.(2013)Nowicki, Verga, and
+  Siegelmann]{nowicki2013modeling}
+Nowicki, D., Verga, P., and Siegelmann, H.
+\newblock Modeling reconsolidation in kernel associative memory.
+\newblock \emph{PLOS ONE}, 8\penalty0 (8):\penalty0 e68189, 2013.
+\newblock \doi{10.1371/journal.pone.0068189}.
+
+\bibitem[Oja(1982)]{oja1982simplified}
+Oja, E.
+\newblock Simplified neuron model as a principal component analyzer.
+\newblock \emph{Journal of Mathematical Biology}, 15\penalty0 (3):\penalty0
+  267--273, 1982.
+\newblock \doi{10.1007/BF00275687}.
+
+\bibitem[Parisi et~al.(2019)Parisi, Kemker, Part, Kanan, and
+  Wermter]{parisi2019}
+Parisi, G.~I., Kemker, R., Part, J.~L., Kanan, C., and Wermter, S.
+\newblock Continual lifelong learning with neural networks: A review.
+\newblock \emph{Neural Networks}, 113:\penalty0 54--71, 2019.
+\newblock \doi{10.1016/j.neunet.2019.01.012}.
+
+\bibitem[Platt(1991)]{platt1991resource}
+Platt, J.
+\newblock A resource-allocating network for function interpolation.
+\newblock \emph{Neural Computation}, 3\penalty0 (2):\penalty0 213--225, 1991.
+\newblock \doi{10.1162/neco.1991.3.2.213}.
+
+\bibitem[Ramsauer et~al.(2021)Ramsauer, Sch{\"a}fl, Lehner, Seidl, Widrich,
+  Gruber, Holzleitner, Adler, Kreil, Kopp, Klambauer, Brandstetter, and
+  Hochreiter]{ramsauer2021hopfield}
+Ramsauer, H., Sch{\"a}fl, B., Lehner, J., Seidl, P., Widrich, M., Gruber, L.,
+  Holzleitner, M., Adler, T., Kreil, D.~P., Kopp, M.~K., Klambauer, G.,
+  Brandstetter, J., and Hochreiter, S.
+\newblock {Hopfield} networks is all you need.
+\newblock In \emph{International Conference on Learning Representations}, 2021.
+\newblock URL \url{https://openreview.net/forum?id=tL89RnzIiCd}.
+
+\bibitem[Rolnick et~al.(2019)Rolnick, Ahuja, Schwarz, Lillicrap, and
+  Wayne]{rolnick2019experience}
+Rolnick, D., Ahuja, A., Schwarz, J., Lillicrap, T., and Wayne, G.
+\newblock Experience replay for continual learning.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~32, 2019.
+
+\bibitem[Rusu et~al.(2016)Rusu, Rabinowitz, Desjardins, Soyer, Kirkpatrick,
+  Kavukcuoglu, Pascanu, and Hadsell]{rusu2016progressive}
+Rusu, A.~A., Rabinowitz, N.~C., Desjardins, G., Soyer, H., Kirkpatrick, J.,
+  Kavukcuoglu, K., Pascanu, R., and Hadsell, R.
+\newblock Progressive neural networks.
+\newblock \emph{arXiv preprint arXiv:1606.04671}, 2016.
+\newblock URL \url{https://arxiv.org/abs/1606.04671}.
+
+\bibitem[Scardapane et~al.(2019)Scardapane, Van~Vaerenbergh, Totaro, and
+  Uncini]{scardapane2019kafnets}
+Scardapane, S., Van~Vaerenbergh, S., Totaro, S., and Uncini, A.
+\newblock {Kafnets}: Kernel-based non-parametric activation functions for
+  neural networks.
+\newblock \emph{Neural Networks}, 110:\penalty0 19--32, 2019.
+\newblock \doi{10.1016/j.neunet.2018.11.002}.
+
+\bibitem[Scellier \& Bengio(2017)Scellier and Bengio]{scellier2017equilibrium}
+Scellier, B. and Bengio, Y.
+\newblock Equilibrium propagation: Bridging the gap between energy-based models
+  and backpropagation.
+\newblock \emph{Frontiers in Computational Neuroscience}, 11:\penalty0 24,
+  2017.
+\newblock \doi{10.3389/fncom.2017.00024}.
+
+\bibitem[Song et~al.(2024)Song, Millidge, Salvatori, Lukasiewicz, Xu, and
+  Bogacz]{song2024inferring}
+Song, Y., Millidge, B., Salvatori, T., Lukasiewicz, T., Xu, Z., and Bogacz, R.
+\newblock Inferring neural activity before plasticity as a foundation for
+  learning beyond backpropagation.
+\newblock \emph{Nature Neuroscience}, 27\penalty0 (2):\penalty0 348--358, 2024.
+\newblock \doi{10.1038/s41593-023-01514-1}.
+
+\bibitem[Vershynin(2018)]{vershynin2018high}
+Vershynin, R.
+\newblock \emph{High-Dimensional Probability: An Introduction with Applications
+  in Data Science}, volume~47 of \emph{Cambridge Series in Statistical and
+  Probabilistic Mathematics}.
+\newblock Cambridge University Press, 2018.
+\newblock \doi{10.1017/9781108231596}.
+
+\bibitem[Vincent et~al.(2008)Vincent, Larochelle, Bengio, and
+  Manzagol]{vincent2008extracting}
+Vincent, P., Larochelle, H., Bengio, Y., and Manzagol, P.-A.
+\newblock Extracting and composing robust features with denoising autoencoders.
+\newblock In \emph{Proceedings of the 25th International Conference on Machine
+  Learning}, pp.\  1096--1103, 2008.
+\newblock \doi{10.1145/1390156.1390294}.
+
+\bibitem[Virtanen et~al.(2020)Virtanen, Gommers, Oliphant,
+  et~al.]{virtanen2020scipy}
+Virtanen, P., Gommers, R., Oliphant, T.~E., et~al.
+\newblock Scipy 1.0: Fundamental algorithms for scientific computing in python.
+\newblock \emph{Nature Methods}, 17:\penalty0 261--272, 2020.
+\newblock \doi{10.1038/s41592-019-0686-2}.
+
+\bibitem[Vitter(1985)]{vitter1985random}
+Vitter, J.~S.
+\newblock Random sampling with a reservoir.
+\newblock \emph{ACM Transactions on Mathematical Software}, 11\penalty0
+  (1):\penalty0 37--57, 1985.
+\newblock \doi{10.1145/3147.3165}.
+
+\bibitem[Watson(1964)]{watson1964smooth}
+Watson, G.~S.
+\newblock Smooth regression analysis.
+\newblock \emph{Sankhy{\=a}: The Indian Journal of Statistics, Series A},
+  26\penalty0 (4):\penalty0 359--372, 1964.
+
+\bibitem[Xiao et~al.(2017)Xiao, Rasul, and Vollgraf]{xiao2017fashion}
+Xiao, H., Rasul, K., and Vollgraf, R.
+\newblock Fashion-mnist: a novel image dataset for benchmarking machine
+  learning algorithms.
+\newblock \emph{arXiv preprint arXiv:1708.07747}, 2017.
+
+\end{thebibliography}

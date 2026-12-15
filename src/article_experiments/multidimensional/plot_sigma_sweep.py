@@ -107,7 +107,7 @@ def draw(ax, df, metric, ylabel, title, panel, counts, fraction=False, legend=Tr
     ax.set_xlabel("Number of target memories $N$")
     ax.set_xticks(counts)
     ax.set_ylabel(ylabel)
-    ax.set_title(title, pad=8, fontsize=11)
+    #ax.set_title(title, pad=8, fontsize=11)
     ax.set_title(f"({panel})", loc="left", fontweight="bold", fontsize=13, pad=8)
     if fraction:
         ax.set_ylim(-.03, 1.05)

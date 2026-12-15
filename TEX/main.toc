@@ -1,0 +1,79 @@
+\contentsline {section}{\numberline {1}Introduction}{1}{section.1}%
+\contentsline {section}{\numberline {2}Related Work}{2}{section.2}%
+\contentsline {paragraph}{Associative memory and attractor networks.}{2}{section.2}%
+\contentsline {paragraph}{Flexible kernel associative memory.}{2}{section.2}%
+\contentsline {paragraph}{Kernel-based memory and adaptive basis allocation.}{3}{section.2}%
+\contentsline {paragraph}{Local plasticity and backpropagation.}{3}{section.2}%
+\contentsline {paragraph}{Kernel-based mode-seeking.}{3}{section.2}%
+\contentsline {paragraph}{Energy-based learning and equilibrium computation.}{3}{section.2}%
+\contentsline {paragraph}{Adaptive activation functions.}{3}{section.2}%
+\contentsline {paragraph}{Continual learning and associative retention.}{3}{section.2}%
+\contentsline {paragraph}{Positioning of the present work.}{3}{section.2}%
+\contentsline {section}{\numberline {3}Energy Neurons}{4}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Internal Energy Landscape}{4}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Hebbian Plasticity and Memory Allocation}{4}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Integration with Neural Networks}{4}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Local Plasticity and Global Optimization}{5}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Discussion and Limitations}{5}{section.4}%
+\contentsline {section}{\numberline {5}Conclusion}{5}{section.5}%
+\contentsline {section}{\numberline {A}Comparison with Existing Architectures}{6}{appendix.A}%
+\contentsline {section}{\numberline {B}Single Energy Neuron }{7}{appendix.B}%
+\contentsline {subsection}{\numberline {B.1}Multidimensional Energy Neuron}{7}{subsection.B.1}%
+\contentsline {paragraph}{Neuron model.}{7}{subsection.B.1}%
+\contentsline {paragraph}{Adaptive basis allocation.}{7}{equation.13}%
+\contentsline {paragraph}{Conditioned state relaxation.}{7}{equation.14}%
+\contentsline {paragraph}{Local plasticity.}{8}{equation.18}%
+\contentsline {paragraph}{Autonomous dynamics and attractors.}{9}{equation.24}%
+\contentsline {paragraph}{Associative retrieval.}{9}{equation.29}%
+\contentsline {subsection}{\numberline {B.2}One-Dimensional Attractor Formation and Capacity}{10}{subsection.B.2}%
+\contentsline {paragraph}{Experimental setup.}{10}{figure.caption.2}%
+\contentsline {paragraph}{Attractor detection.}{11}{equation.33}%
+\contentsline {paragraph}{Attractor formation and capacity.}{11}{equation.33}%
+\contentsline {subsection}{\numberline {B.3}Two-Dimensional Attractor Capacity and Hebbian Mixing}{11}{subsection.B.3}%
+\contentsline {paragraph}{Experimental setup.}{11}{figure.caption.3}%
+\contentsline {paragraph}{Robustness and energy diagnostics.}{11}{equation.34}%
+\contentsline {paragraph}{Effect of Hebbian mixing.}{13}{equation.35}%
+\contentsline {paragraph}{Effect of Gaussian width.}{13}{figure.caption.5}%
+\contentsline {subsection}{\numberline {B.4}Multidimensional Attractor Capacity and Gaussian-Width Sensitivity}{14}{subsection.B.4}%
+\contentsline {paragraph}{Experimental setup.}{14}{subsection.B.4}%
+\contentsline {paragraph}{Dimensional scaling of attractor formation.}{15}{equation.39}%
+\contentsline {paragraph}{Retrieval accuracy and memory capacity.}{15}{table.caption.7}%
+\contentsline {paragraph}{Gaussian-width sensitivity.}{16}{figure.caption.8}%
+\contentsline {subsection}{\numberline {B.5}Continual Learning and Resistance to Catastrophic Forgetting}{16}{subsection.B.5}%
+\contentsline {paragraph}{Experimental setup.}{16}{subsection.B.5}%
+\contentsline {paragraph}{Dimension-adaptive Gaussian width.}{17}{equation.41}%
+\contentsline {paragraph}{Noise-aware allocation.}{17}{equation.44}%
+\contentsline {paragraph}{Results.}{17}{figure.caption.9}%
+\contentsline {paragraph}{Hessian spectrum and attractor stability.}{18}{figure.caption.9}%
+\contentsline {paragraph}{Basin-of-attraction robustness.}{19}{table.caption.10}%
+\contentsline {subsection}{\numberline {B.6}Robustness to Heterogeneous Input Noise}{19}{subsection.B.6}%
+\contentsline {subsection}{\numberline {B.7}Continual Associative Memory in Natural Representation Spaces}{20}{subsection.B.7}%
+\contentsline {paragraph}{Experimental setup.}{20}{subsection.B.7}%
+\contentsline {paragraph}{Energy landscape and memory allocation.}{21}{equation.50}%
+\contentsline {paragraph}{Experiments.}{21}{equation.52}%
+\contentsline {paragraph}{Evaluation protocol.}{21}{equation.52}%
+\contentsline {paragraph}{Sequential memory acquisition.}{22}{equation.52}%
+\contentsline {paragraph}{Gaussian bandwidth sensitivity.}{22}{equation.52}%
+\contentsline {paragraph}{Perturbation sensitivity.}{22}{equation.52}%
+\contentsline {paragraph}{Discussion.}{22}{equation.52}%
+\contentsline {section}{\numberline {C}Multi-neuron architecture}{24}{appendix.C}%
+\contentsline {subsection}{\numberline {C.1}Two Spirals: Integration of Local Plasticity and Global Optimization}{24}{subsection.C.1}%
+\contentsline {paragraph}{Experimental setup.}{24}{subsection.C.1}%
+\contentsline {paragraph}{Integration of backpropagation and Hebbian plasticity.}{24}{figure.caption.15}%
+\contentsline {paragraph}{Model variants.}{25}{equation.55}%
+\contentsline {paragraph}{Energy landscape initialization.}{25}{Item.3}%
+\contentsline {subsection}{\numberline {C.2}Fully Connected Energy Networks on Fashion-MNIST}{25}{subsection.C.2}%
+\contentsline {paragraph}{Experimental setup.}{25}{subsection.C.2}%
+\contentsline {paragraph}{Robustness to input corruptions.}{26}{equation.58}%
+\contentsline {paragraph}{Data-dependent attractor organization.}{26}{table.caption.17}%
+\contentsline {subsection}{\numberline {C.3}Task-Free Continual Associative Memory under Fixed Resource Constraints}{27}{subsection.C.3}%
+\contentsline {paragraph}{Baseline algorithms.}{28}{subsection.C.3}%
+\contentsline {paragraph}{Energy Neurons (EN).}{29}{equation.60}%
+\contentsline {paragraph}{Experimental setup.}{30}{equation.71}%
+\contentsline {paragraph}{Storage accounting.}{31}{equation.71}%
+\contentsline {paragraph}{Evaluation metrics.}{32}{equation.75}%
+\contentsline {paragraph}{Associative retrieval and robustness.}{32}{equation.79}%
+\contentsline {paragraph}{Memory capacity and storage efficiency.}{33}{figure.caption.20}%
+\contentsline {paragraph}{Computational efficiency.}{33}{figure.caption.20}%
+\contentsline {section}{References}{37}{section*.25}%
+\contentsline {section}{AI Disclosure Statement}{40}{section*.27}%

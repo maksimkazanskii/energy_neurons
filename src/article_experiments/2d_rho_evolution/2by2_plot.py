@@ -30,8 +30,8 @@ SIGMA_COLORS = {
 }
 
 METRICS = [
-    ("exclusive_fraction", "Exclusive memory fraction", "(a)"),
-    ("noisy_retrieval", "Noisy retrieval", "(b)"),
+    ("minima", "Number of detected minima", "(a)"),
+    ("noisy_retrieval", "Noisy retrieval accuracy", "(b)"),
     ("epsilon_50", r"$\epsilon_{50}$", "(c)"),
 ]
 
@@ -138,13 +138,16 @@ def main():
                     sub[mean_col],
                     sub[sd_col],
                     N_COLORS.get(int(n), "#777777"),
-                    f"N={n}",
-                    fraction=True,
+                    f"G={n}",
+                    fraction=(metric == "noisy_retrieval"),
                 )
 
             ax.set_xlabel(r"Gaussian width $\sigma$")
             ax.set_xticks(sigmas)
-            ax.set_ylim(-0.03, 1.05)
+            if metric == "noisy_retrieval":
+                ax.set_ylim(-0.03, 1.05)
+            else:
+                ax.set_ylim(bottom=0)
 
         else:
             # Panel (c): N on x-axis
@@ -168,7 +171,7 @@ def main():
                     rf"$\sigma$={sigma:g}",
                 )
 
-            ax.set_xlabel("Number of target memories N")
+            ax.set_xlabel("Number of target memories G")
             ax.set_xticks(ns)
 
         ax.set_ylabel(ylabel)

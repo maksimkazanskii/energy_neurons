@@ -47,3 +47,5 @@ logs/
 build/
 dist/
 *.egg-info/
+/figures/
+/cache/

@@ -51,6 +51,12 @@ def load_raw(root, counts, rho):
     duplicates = raw.duplicated(['memories','dimension','seed'])
     if duplicates.any():
         raise ValueError(f"Duplicate (N, dimension, seed) rows: {raw[duplicates].head()}")
+    expected_dims = [1,2,4,8,16,32,64,128,256,512]
+    for n in counts:
+        for d in expected_dims:
+            subset = raw[(raw.memories == n) & (raw.dimension == d)]
+            if subset.seed.nunique() != 5:
+                print(f'WARNING: N={n}, d={d}: {subset.seed.nunique()}/5 seeds; plot incomplete')
     summary = raw.groupby(['dimension','memories'], as_index=False).agg(
         attractor_count_mean=('attractor_count','mean'),
         attractor_count_sd=('attractor_count','std'),
@@ -84,7 +90,7 @@ def draw(ax, df, metric, ylabel, title, panel, counts, fraction=False, legend=Tr
     ax.set_xlabel('Number of target memories $N$')
     ax.set_xticks(counts)
     ax.set_ylabel(ylabel)
-    ax.set_title(title,pad=8,fontsize=11)
+    #ax.set_title(title,pad=8,fontsize=11)
     ax.set_title(f'({panel})',loc='left',fontweight='bold',fontsize=13,pad=8)
     if fraction: ax.set_ylim(-.03,1.05)
     else: ax.set_ylim(bottom=0)
@@ -106,10 +112,10 @@ def save(fig,target):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--input',type=Path,default=Path('results/article/adaptive_sigma_dimensions_memories'))
+    p.add_argument('--input',type=Path,default=Path('results/article/adaptive_memory_sweep'))
     p.add_argument('--memories',default='10,20,40,80')
     p.add_argument('--rho',type=float,default=.95)
-    p.add_argument('--out',type=Path,default=Path('results/multidimensional_plots'))
+    p.add_argument('--out',type=Path,default=Path('results/article/adaptive_memory_sweep/plots'))
     a=p.parse_args()
     counts=[int(v.strip()) for v in a.memories.split(',') if v.strip()]
     data=load_raw(a.input,counts,a.rho)

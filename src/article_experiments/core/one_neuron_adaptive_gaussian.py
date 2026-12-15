@@ -349,7 +349,7 @@ def main():
                     f"memories={a.memories}: {exc}",
                     flush=True,
                 )
-            continue
+                continue
             basis = make_basis(
                 np.random.default_rng(np.random.SeedSequence([seed, d, 2002])),
                 d, a.radius, a.basis_count

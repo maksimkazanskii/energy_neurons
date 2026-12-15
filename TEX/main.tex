@@ -1,0 +1,5059 @@
+\documentclass{article}
+
+% Mathematics
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+% Figures and tables
+\usepackage{graphicx}
+%\setkeys{Gin}{draft}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{float}
+
+% Typography
+\usepackage{microtype}
+\usepackage{enumitem}
+
+% Colors
+\usepackage{xcolor}
+\definecolor{steelblue}{RGB}{70,130,180}
+
+% Hyperlinks
+\usepackage{hyperref}
+
+% ICML preprint style
+\usepackage[preprint]{icml2027}
+
+% Hyperlink configuration
+\hypersetup{
+    colorlinks=true,
+    linkcolor=red,
+    citecolor=steelblue,
+    urlcolor=steelblue,
+    filecolor=steelblue
+}
+
+% Running title
+\icmltitlerunning{Energy Neurons}
+
+% Custom commands
+\newcommand{\R}{\mathbb{R}}
+
+% List formatting
+\setlist[itemize]{leftmargin=*,nosep}
+
+% Table of contents depth
+\setcounter{tocdepth}{2}
+
+\begin{document}
+
+\twocolumn[
+    \icmltitle{Energy Neurons: Combining Hebbian
+               Plasticity and Backpropagation}
+
+    \begin{icmlauthorlist}
+        \icmlauthor{Maksim Kazanskii}{ind}
+    \end{icmlauthorlist}
+
+    \icmlaffiliation{ind}{Independent Researcher}
+
+    \icmlcorrespondingauthor{Maksim Kazanskii}
+                            {mkazanskii@gmail.com}
+
+    \icmlkeywords{
+        Energy-Based Models,
+        Hebbian Plasticity,
+        Backpropagation,
+        Continual Learning,
+        Associative Memory
+    }
+
+    \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+We investigate whether individual artificial neurons can
+acquire associative memories through local plasticity
+while remaining part of a network trained by backpropagation.
+To this end, we introduce Energy Neurons, in which the
+neuronal response is determined by relaxation within an
+adaptive energy landscape. The landscape is represented
+by Gaussian components whose strengths are modified through
+Hebbian learning, with new components allocated in response
+to novel observations. Experiments with isolated neurons show that the number
+of stored components can differ substantially from the
+number of stable attractors and successfully retrievable
+memories. With an appropriate choice of bandwidth and
+allocation threshold, a single neuron learns and retains
+50 sequentially presented memories with perfect retrieval
+across five seeds in dimensions ranging from 32 to 512.
+Similar behavior is observed in pretrained CIFAR-100
+representations without replay or backpropagation.
+In experiments on Two Spirals and Fashion-MNIST,
+networks of Energy Neurons achieve classification accuracy
+comparable to conventional multilayer perceptrons.
+Although Hebbian plasticity substantially changes the
+internal attractor structure, its effect on classification
+accuracy is small. Increasing the contribution of state
+relaxation at inference improves robustness to input
+corruption without retraining. These results demonstrate
+that associative memory formation within individual neurons
+is compatible with gradient-based network optimization.
+\end{abstract}
+
+
+
+\section{Introduction}
+\label{sec:introduction}
+
+Learning in biological neural systems involves both local
+activity-dependent plasticity and collective network dynamics.
+Hebbian learning provides a mechanism through which experience
+modifies synaptic connections \citep{hebb1949organization},
+while attractor dynamics allow neural systems to retain and
+recover previously encountered patterns
+\citep{hopfield1982,hopfield1984neurons}.
+In conventional artificial neural networks, however, learning
+primarily takes place through the optimization of connections
+between computational units. Individual neurons typically
+perform fixed-form nonlinear transformations and do not
+possess an explicit mechanism for forming and retrieving
+their own associative memories.
+
+This raises a question: can an individual artificial neuron
+acquire an internal memory through local plasticity while
+remaining part of a network trained by backpropagation?
+Such a neuron would not simply transform its input, but
+would also develop internal dynamics shaped by its previous
+experience. Its response would depend on both the incoming
+signal and the energy landscape accumulated during learning.
+
+In this work, we introduce \emph{Energy Neurons}, computational
+units with continuous internal states governed by adaptive
+Gaussian energy landscapes. Each neuron maintains a collection
+of localized energy components whose strengths evolve through
+Hebbian plasticity. New components can be allocated in response
+to novel observations, allowing the internal landscape to
+develop progressively. The superposition of these components
+can produce multiple stable attractors, providing a mechanism
+for associative memory within an individual neuron.
+
+Unlike classical Hopfield networks, where associative memory
+arises primarily from collective recurrent interactions,
+Energy Neurons place associative dynamics within individual
+computational units. These units can subsequently interact
+through trainable connections, giving rise to collective
+energy dynamics. Local Hebbian plasticity shapes the internal
+landscapes, while backpropagation optimizes the interactions
+between neurons, input transformations, and task-dependent
+readouts.
+
+The combination of local plasticity and gradient-based
+optimization has substantial precedent
+\citep{ba2016fast,miconi2018differentiable}.
+Similarly, kernel-based associative memory
+\citep{nowicki2010flexible}, adaptive basis allocation
+\citep{platt1991resource}, and energy-based state relaxation
+\citep{scellier2017equilibrium} have been investigated in
+different computational settings.
+The distinction of the present approach lies in the role
+assigned to local plasticity: rather than directly modifying
+inter-neuron connections, it constructs and reorganizes the
+internal energy landscape of a computational unit.
+Backpropagation then operates on a network whose constituent
+neurons possess their own experience-dependent dynamics.
+
+We first investigate the properties of an isolated Energy
+Neuron, examining attractor formation, associative capacity,
+memory interference, and robustness to perturbations.
+Our results reveal that the number of allocated Gaussian
+components does not necessarily correspond to the number
+of functional memories. Neighboring energy wells may merge,
+and stable attractors may persist without supporting reliable
+retrieval. Memory capacity therefore depends not only on
+the available representational resources but also on the
+geometry of the resulting energy landscape.
+
+This distinction becomes particularly important in continual
+learning. We show that adaptive basis allocation and local
+plasticity can support sequential acquisition of associative
+memories without replay or backpropagation. Under the
+investigated synthetic conditions, a single Energy Neuron
+retains 50 sequentially introduced memories with perfect
+final retrieval in dimensions ranging from 32 to 512.
+We also observe successful sequential memory acquisition
+in pretrained CIFAR-100 representation space.
+These results establish the feasibility of local associative
+memory formation in high-dimensional representations,
+although its effectiveness depends on bandwidth, memory
+density, and input perturbations.
+
+We then investigate how Energy Neurons behave when embedded
+within gradient-trained neural networks. Experiments on
+Two Spirals and Fashion-MNIST examine nonlinear computation,
+the interaction between Hebbian plasticity and backpropagation,
+and robustness to input corruption. We find that energy-based
+networks can achieve classification performance comparable
+to conventional networks while developing task-dependent
+internal attractor structures. Increasing the contribution
+of energy relaxation during inference provides modest
+improvements in robustness without additional training.
+
+Finally, we consider task-free continual learning, where
+observations arrive sequentially and their underlying
+distributions may change without explicit task boundaries.
+This setting allows us to investigate whether persistent
+local energy landscapes provide a useful mechanism for
+adaptation and retention beyond conventional prototype-based
+and replay-based methods.
+
+The main contributions of this work are:
+
+\begin{itemize}
+
+    \item We introduce Energy Neurons, computational units
+    with adaptive continuous energy landscapes that combine
+    local associative memory with gradient-trained network
+    interactions.
+
+    \item We characterize the formation, capacity, stability,
+    and interference of locally learned attractors,
+    distinguishing the number of stored energy components
+    from functional associative memory capacity.
+
+    \item We demonstrate sequential associative memory
+    acquisition without replay or backpropagation in
+    synthetic high-dimensional spaces and natural image
+    representations.
+
+    \item We integrate Energy Neurons into gradient-trained
+    neural networks and investigate the relationship between
+    local plasticity, task-dependent attractor organization,
+    nonlinear computation, and robustness.
+
+\end{itemize}
+
+More broadly, this work investigates a form of neural
+computation in which learning occurs not only through
+changes in the connections between neurons, but also through
+the development of their internal dynamics.
+\section{Related Work}
+\label{sec:related_work}
+
+\paragraph{Associative memory and attractor networks.}
+Classical Hopfield networks encode memories through collective
+recurrent dynamics, with stored patterns corresponding to
+stable configurations of the network
+\citep{hopfield1982,hopfield1984neurons}.
+Dense Associative Memory extends this formulation through
+nonlinear interaction energies \citep{krotov2016dense},
+while modern Hopfield networks extend associative retrieval
+to continuous representations and establish connections
+with attention mechanisms \citep{ramsauer2021hopfield}.
+Energy Neurons differ in the organization of associative
+memory: individual computational units maintain their own
+energy landscapes, potentially supporting multiple stable
+internal states, while trainable interactions between units
+introduce an additional level of collective computation.
+
+\paragraph{Flexible kernel associative memory.}
+A particularly relevant predecessor is Flexible Kernel
+Memory (FKM), which combines kernel-based representations
+with Hopfield-like associative dynamics and supports online
+attractor insertion, removal, modification, and memory
+reconsolidation \citep{nowicki2010flexible,
+	nowicki2013modeling}.
+Both frameworks therefore share the principle of adaptive
+associative memory in continuous spaces.
+
+Their mathematical formulations, however, differ.
+FKM performs iterative associative retrieval through a
+kernel projection involving the inverse Gram matrix of
+stored patterns, whereas Energy Neurons explicitly
+parameterize an internal energy landscape and retrieve
+information through energy relaxation.
+Memory adaptation operates directly on individual energy
+components through local plasticity and allocation,
+without maintaining an inverse Gram matrix.
+
+The frameworks also differ in their architectural scope.
+While FKM primarily formulates an adaptive associative
+memory system, Energy Neurons investigate such memory
+at the level of composable computational units embedded
+within gradient-trained architectures.
+The distinction therefore concerns the retrieval dynamics,
+the locality of memory adaptation, and the integration
+of associative memory with task-dependent computation,
+rather than adaptive kernel attractors themselves.
+
+\paragraph{Kernel-based memory and adaptive basis allocation.}
+Gaussian basis functions have long been used in nonlinear
+function approximation \citep{broomhead1988}.
+Resource-allocating networks introduce new basis components
+in response to novel observations \citep{platt1991resource}.
+Energy Neurons adopt similar principles of localized
+representation and novelty-driven allocation.
+However, the Gaussian components parameterize an internal
+energy landscape rather than directly defining a network
+output. Their superposition determines the attractor
+structure through which information is retrieved.
+\paragraph{Local plasticity and backpropagation.}
+The combination of local plasticity and gradient-based
+learning has been explored in several architectures.
+Fast-weight networks maintain rapidly adapting associative
+connections alongside slowly optimized parameters
+\citep{ba2016fast}, while differentiable plasticity allows
+networks containing Hebbian synapses to be trained through
+backpropagation \citep{miconi2018differentiable}.
+Our approach follows the same general separation between
+local adaptation and global optimization, but applies
+Hebbian plasticity to the internal energy landscape of
+a computational unit. Local updates can change the number,
+location, and stability of its attractors without directly
+applying task gradients to the Gaussian memory parameters.
+Backpropagation instead optimizes the interactions between
+neurons and surrounding network components.
+
+\paragraph{Kernel-based mode-seeking.}
+The autonomous dynamics of Energy Neurons are
+closely related to Gaussian mixture mode-finding
+and mean-shift methods
+\citep{carreira2000mode,carreira2007gaussian}.
+In the absence of quadratic confinement, the
+stationary states satisfy a weighted Gaussian
+mean-shift fixed-point equation. Energy Neurons
+extend this formulation by introducing adaptive
+basis allocation, local input--state reinforcement,
+and the integration of individual energy landscapes
+into gradient-trained neural architectures.
+
+\paragraph{Energy-based learning and equilibrium computation.}
+Equilibrium Propagation connects energy relaxation with
+gradient-based credit assignment through free and
+target-perturbed equilibrium states
+\citep{scellier2017equilibrium}.
+Prospective Configuration similarly emphasizes the
+importance of activity relaxation preceding synaptic
+plasticity \citep{song2024inferring}.
+Deep Equilibrium Models formulate neural computation
+through fixed points of parameterized transformations
+\citep{bai2019deep}.
+Energy Neurons also employ iterative state relaxation,
+but for a different purpose: the relaxed state participates
+in associative retrieval and local memory formation,
+while task-dependent credit assignment remains implemented
+through conventional backpropagation.
+The present implementation uses finite-step differentiable
+relaxation rather than implicit differentiation through
+an exact equilibrium.
+
+\paragraph{Adaptive activation functions.}
+Kernel activation functions introduce neuron-specific
+nonlinearities represented through trainable kernel
+expansions \citep{scardapane2019kafnets}.
+An uncoupled Energy Neuron with a fixed energy landscape
+can similarly be interpreted as an implicit activation
+function, although its response is obtained through state
+relaxation rather than direct kernel evaluation.
+The additional properties investigated here arise from
+experience-dependent modification of the energy landscape,
+autonomous associative retrieval, and interactions between
+energy neurons.
+
+\paragraph{Continual learning and associative retention.}
+Existing continual-learning approaches address catastrophic
+forgetting through parameter regularization, experience
+replay, and architectural adaptation
+\citep{kirkpatrick2017overcoming,rolnick2019experience,
+rusu2016progressive,buzzega2020dark}.
+Task-free continual learning further considers settings
+in which observations arrive without explicit task
+boundaries \citep{aljundi2019task,chrysakis2023simulating}.
+
+When pretrained representations remain fixed, prototype-based
+methods provide a particularly simple mechanism for retaining
+previously acquired classes \citep{mensink2013distance}.
+However, a single class prototype may be insufficient when
+the underlying distribution is multimodal or changes over
+time. Energy Neurons investigate a complementary approach
+in which observations progressively shape an associative
+energy landscape containing multiple potential attractors.
+Previously allocated components remain available for
+retrieval without explicit experience replay.
+
+Nevertheless, the persistence of individual energy
+components does not guarantee the persistence of their
+associated attractors, since subsequent plasticity can
+alter the geometry of the landscape. Furthermore, allocated
+centers constitute stored representational information.
+Comparisons with prototype-based and replay-based methods
+must therefore account for both retention performance
+and memory consumption.
+
+\paragraph{Positioning of the present work.}
+Neither Hebbian plasticity, Gaussian basis allocation,
+nor energy relaxation is individually new.
+The contribution of Energy Neurons lies in their integration
+within a computational unit whose internal associative
+dynamics are shaped by local experience and whose interactions
+with other units can be optimized through backpropagation.
+This formulation allows us to investigate the relationship
+between local memory formation, collective computation,
+robustness, and continual adaptation within a common
+architectural framework.
+\section{Energy Neurons}
+\label{sec:method}
+
+\subsection{Internal Energy Landscape}
+
+We consider a neuron with an internal state
+$z\in\mathbb{R}^d$ governed by an adaptive energy function
+\begin{equation}
+    E_w(z)=\frac{\kappa}{2}\|z\|^2
+    -\sum_{j=1}^{M}w_j\phi_j(z),
+    \label{eq:main_energy}
+\end{equation}
+where
+\begin{equation}
+    \phi_j(z)=
+    \exp\left(-\frac{\|z-c_j\|^2}{2\sigma_j^2}\right).
+\end{equation}
+Each Gaussian component is characterized by its center
+$c_j$, bandwidth $\sigma_j$, and strength $w_j\geq0$.
+The coefficient $\kappa\geq0$ controls quadratic
+confinement.
+
+The superposition of Gaussian components can produce
+multiple stable internal states, providing a mechanism
+for associative memory within an individual neuron.
+The number of components, however, does not necessarily
+correspond to the number of distinct attractors, since
+neighboring energy wells may merge.
+
+Given an observation $u$, the internal state evolves
+under the conditioned energy
+\begin{equation}
+    E_w(z\mid u)=E_w(z)
+    +\frac{\gamma}{2}\|z-u\|^2,
+    \label{eq:main_conditioned}
+\end{equation}
+where $\gamma$ controls the influence of the input.
+For a common bandwidth $\sigma$, the stationary
+condition yields the fixed-point iteration
+\begin{equation}
+    z^{(t+1)}=
+    \frac{
+        \sum_j w_j\phi_j(z^{(t)})c_j+\gamma\sigma^2u
+    }{
+        \sum_j w_j\phi_j(z^{(t)})
+        +(\kappa+\gamma)\sigma^2
+    }.
+    \label{eq:main_fixed_point}
+\end{equation}
+
+Autonomous associative retrieval is obtained by setting
+$\gamma=0$. For fixed energy parameters, the corresponding
+gradient flow satisfies
+\begin{equation}
+    \dot{z}=-\nabla_z E_w(z),
+    \qquad
+    \frac{dE_w}{dt}=-\|\nabla_z E_w(z)\|^2\leq0.
+\end{equation}
+
+The existence of stable minima does not, by itself,
+guarantee successful retrieval from perturbed observations.
+We therefore distinguish attractor formation from
+functional memory capacity. The mathematical formulation,
+stability conditions, and numerical procedures are
+provided in Appendix~\ref{app:multidimensional_neuron}.
+
+
+\subsection{Hebbian Plasticity and Memory Allocation}
+
+The energy landscape evolves through local plasticity.
+Given an observation $u_t$ and its conditioned relaxed
+state $z^*(u_t)$, the Gaussian strengths are updated as
+\begin{equation}
+\begin{aligned}
+    w_j^{(t+1)}
+    ={}&(1-\lambda)w_j^{(t)}\\
+    &+\eta\phi_j(u_t)
+    \left[
+        (1-\rho)\phi_j(z^*(u_t))
+        +\rho\phi_j(u_t)
+    \right],
+\end{aligned}
+\label{eq:main_hebbian}
+\end{equation}
+where $\eta$ is the plasticity learning rate,
+$\lambda$ controls decay, and $\rho\in[0,1]$
+determines the relative contribution of the input
+and relaxed state.
+
+At $\rho=0$, reinforcement depends on the
+co-activation of a Gaussian component by the
+incoming observation and the internally relaxed
+state, whereas $\rho=1$ reduces the rule to
+input-only reinforcement.
+
+Unlike classical synaptic Hebbian learning,
+which reinforces connections based on the
+co-activation of distinct neurons, the proposed
+rule operates within an individual computational
+unit. It reinforces internal energy components
+according to the joint activation induced by
+external input and internal relaxation, thereby
+adapting the neuron's associative energy landscape
+rather than its inter-neuronal connectivity.
+
+Neither case requires class labels or
+task-dependent gradients.
+
+To accommodate novel observations, a Gaussian
+component is allocated when
+\begin{equation}
+    \min_j\|u-c_j\|>\delta_{\mathrm{alloc}},
+    \qquad M<M_{\max},
+    \label{eq:main_allocation}
+\end{equation}
+where $\delta_{\mathrm{alloc}}$ is the novelty
+threshold and $M_{\max}$ limits memory capacity.
+The new component is centered at the incoming
+observation.
+
+We use $\delta_{\mathrm{alloc}}=\nu\sigma$ in the
+basic formulation and consider dimension-dependent
+bandwidth and noise-aware allocation in higher-dimensional
+spaces. Allocation extends the spatial coverage of
+the landscape, while Hebbian reinforcement modifies
+its attractor structure.
+
+The effects of Hebbian mixing, bandwidth, and
+allocation are examined in
+Appendices~\ref{app:2d_attractor_capacity},
+\ref{sec:associative_capacity},
+and~\ref{sec:continual_learning}.
+
+
+\subsection{Integration with Neural Networks}
+
+An Energy Neuron can participate in gradient-trained
+computation by incorporating state relaxation into
+its forward transformation. For neuron $i$, we define
+\begin{equation}
+    \widetilde{z}_i(u)=
+    (1-\alpha)u+\alpha z_i^{(T)}(u),
+    \label{eq:main_residual}
+\end{equation}
+where $T$ is the number of relaxation steps and
+$\alpha\in[0,1]$ controls their contribution to
+the neuronal output.
+
+A scalar response is obtained through a trainable
+projection,
+\begin{equation}
+    h_i(u)=f\left(a_i^\top\widetilde{z}_i(u)+b_i\right),
+\end{equation}
+where $a_i$ and $b_i$ are trainable parameters and
+$f$ denotes the output nonlinearity.
+
+For $\alpha=0$, the energy landscape does not
+contribute to the forward computation. Increasing
+$\alpha$ introduces a progressively larger contribution
+from internal relaxation. This formulation also allows
+$\alpha$ to be varied at inference without retraining.
+
+Each neuron maintains an independent energy landscape.
+Neurons receiving the same representation may therefore
+produce different responses according to their
+locally acquired memories.
+
+
+\subsection{Local Plasticity and Global Optimization}
+
+Let $\theta$ denote the gradient-trained network
+parameters and $\Phi$ the parameters of the internal
+energy landscapes. Learning alternates between
+global optimization and local adaptation:
+\begin{align}
+    \theta_{t+1}
+    &=
+    \operatorname{Adam}
+    \left(\theta_t,
+    \nabla_\theta\mathcal{L}(\theta_t,\Phi_t)\right),\\
+    \Phi_{t+1}
+    &=
+    \mathcal{H}(\Phi_t;\theta_t,\mathcal{D}_t),
+\end{align}
+where $\mathcal{H}$ denotes Hebbian reinforcement
+and adaptive component allocation.
+
+Backpropagation operates through the finite-step
+relaxation dynamics, while the Gaussian memory
+parameters are excluded from gradient-based optimization.
+
+Although the two mechanisms modify different parameter
+sets, they interact through the representations
+developed during learning. Global optimization changes
+the inputs received by individual neurons, while
+local plasticity changes their forward transformations
+and consequently the gradients propagated through
+the network.
+
+The network architectures, initialization procedures,
+and alternating training schedules are described in
+Appendices~\ref{sec:two_spirals}
+and~\ref{app:fashion_energy}.
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+The single-neuron experiments show that the number of
+allocated Gaussian components is not necessarily equal
+to the number of stable attractors or retrievable
+memories. Depending on the Gaussian bandwidth and
+Hebbian mixing, neighboring attractors may merge or
+remain separated. Increasing memory capacity may also
+come at the expense of robustness to perturbations.
+The functional properties of an Energy Neuron are
+therefore determined not only by its structural
+capacity but also by the geometry of its energy
+landscape.
+
+The classification experiments demonstrate that
+internal associative dynamics can be incorporated
+into gradient-trained networks. In this setting,
+backpropagation modifies the task-dependent parameters,
+while Hebbian plasticity changes the internal
+landscapes of individual neurons. Although these
+mechanisms operate simultaneously, the contribution
+of local plasticity to classification performance
+varies across tasks and network configurations.
+
+The distributed memory experiments on Omniglot and
+CIFAR-100 show that Energy Neurons can retain
+associative memories acquired sequentially under
+a fixed storage budget. Normalization substantially
+improves retrieval, while mask-aware distances are
+particularly useful in combination with normalization.
+The effect of Hebbian plasticity is relatively small
+at moderate numbers of memory units but becomes more
+pronounced with stronger partitioning. Interestingly,
+increasing the number of relaxation steps can improve
+reconstruction while decreasing retrieval accuracy.
+A similar trade-off is observed when increasing the
+number of local memory units. Accurate reconstruction
+and successful retrieval are thus not necessarily
+equivalent objectives.
+
+The main limitations of the proposed architecture
+are the additional computational and storage costs.
+Furthermore, the continual associative memory
+experiments use fixed input representations.
+How previously acquired attractors behave when
+these representations change during gradient-based
+learning remains to be investigated. This question
+is particularly relevant to continual learning,
+where both the internal neuronal landscapes and
+the representations produced by the network may
+evolve over time.
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced Energy Neurons, computational units
+with adaptive internal energy landscapes that
+combine associative relaxation, Hebbian plasticity,
+and backpropagation. The experiments demonstrate
+that individual neurons can acquire multiple
+associative memories, retain them during sequential
+learning, and participate in gradient-trained
+computation. The geometry of the internal landscape
+plays an important role in determining memory
+capacity, retrieval, and robustness.
+
+The proposed architecture allows learning to occur
+not only through the optimization of network
+parameters but also through the experience-dependent
+adaptation of individual computational units.
+This provides a basis for studying the interaction
+between local memory formation and global learning
+in artificial neural networks.
+
+\clearpage
+\onecolumn
+\appendix
+\section{Comparison with Existing Architectures}
+\label{app:architecture_comparison}
+\begin{table}[H]
+	\centering
+	\caption{
+		Comparison of Energy Neurons with representative
+		associative-memory, adaptive-network, and energy-based
+		architectures. The comparison concerns the mechanisms
+		explicitly supported by the cited formulations rather
+		than all possible extensions.
+	}
+	\label{tab:related_work_comparison}
+	
+	\scriptsize
+	\setlength{\tabcolsep}{3.5pt}
+	\renewcommand{\arraystretch}{1.15}
+	
+	\begin{tabularx}{\textwidth}{
+			@{}
+			p{0.145\textwidth}
+			p{0.145\textwidth}
+			c
+			c
+			c
+			c
+			X
+			@{}
+		}
+		
+		\toprule
+		
+		\textbf{Architecture}
+		&
+		\textbf{Memory representation}
+		&
+		\shortstack{\textbf{Local memory}\\\textbf{adaptation}}
+		&
+		\shortstack{\textbf{Structural}\\\textbf{growth}}
+		&
+		\shortstack{\textbf{Associative}\\\textbf{attractors}}
+		&
+		\shortstack{\textbf{Task-gradient}\\\textbf{learning}}
+		&
+		\textbf{Relation to Energy Neurons}
+		\\
+		
+		\midrule
+		
+		\multicolumn{7}{@{}l}{
+			\textit{Associative memory and attractor networks}
+		}\\
+		\addlinespace[2pt]
+		
+		Classical Hopfield networks
+		\citep{hopfield1982,hopfield1984neurons}
+		&
+		Recurrent synaptic weights
+		&
+		Yes & No & Yes & No
+		&
+		Associative memories encoded through collective
+		recurrent dynamics and Hebbian connectivity.
+		\\
+		
+		Dense Associative Memory
+		\citep{krotov2016dense}
+		&
+		Stored patterns
+		&
+		No & No & Yes & Yes
+		&
+		Higher-order interaction energies increase
+		associative capacity and support supervised learning.
+		\\
+		
+		Modern Hopfield networks
+		\citep{ramsauer2021hopfield}
+		&
+		Continuous vector patterns
+		&
+		No & No & Yes & Yes
+		&
+		Continuous associative retrieval with
+		attention-like updates and differentiable
+		network integration.
+		\\
+		
+		Flexible Kernel Memory
+		\citep{nowicki2010flexible}
+		&
+		Adaptive kernel memory
+		&
+		Yes & Yes & Yes & No
+		&
+		Adaptive kernel attractors with online memory
+		modification and inverse Gram-matrix updates.
+		\\
+		
+		Sparse Distributed Memory
+		\citep{kanerva1988sparse}
+		&
+		Distributed memory counters
+		&
+		Yes & No & Partial & No
+		&
+		Distributed associative storage and retrieval
+		through content-addressable memory locations.
+		\\
+		
+		\midrule
+		
+		\multicolumn{7}{@{}l}{
+			\textit{Adaptive representations and memory allocation}
+		}\\
+		\addlinespace[2pt]
+		
+		Resource-allocating networks
+		\citep{platt1991resource}
+		&
+		Adaptive radial-basis units
+		&
+		No & Yes & No & Yes
+		&
+		Novelty- and error-driven basis allocation
+		for function approximation.
+		\\
+		
+		Adaptive Resonance Theory
+		\citep{carpenter1987massively}
+		&
+		Adaptive category representations
+		&
+		Yes & Partial & Partial & No
+		&
+		Experience-dependent category recruitment
+		through vigilance, resonance, and reset.
+		\\
+		
+		Self-organizing maps
+		\citep{kohonen1982self}
+		&
+		Topological prototypes
+		&
+		Yes & No & No & No
+		&
+		Competitive prototype adaptation with
+		topological neighborhood organization.
+		\\
+		
+		Growing Neural Gas
+		\citep{fritzke1995growing}
+		&
+		Adaptive prototype graph
+		&
+		Yes & Yes & No & No
+		&
+		Experience-dependent insertion and adaptation
+		of prototypes and graph connectivity.
+		\\
+		
+		Kernel activation functions
+		\citep{scardapane2019kafnets}
+		&
+		Neuron-specific kernel expansions
+		&
+		No & No & No & Yes
+		&
+		Neuron-specific trainable kernel nonlinearities
+		without explicit associative state relaxation.
+		\\
+		
+		\midrule
+		
+		\multicolumn{7}{@{}l}{
+			\textit{Plastic and memory-augmented neural networks}
+		}\\
+		\addlinespace[2pt]
+		
+		Fast weights
+		\citep{ba2016fast}
+		&
+		Fast associative weights
+		&
+		Yes & No & Partial & Yes
+		&
+		Activity-dependent associative connectivity
+		combined with gradient-trained slow weights.
+		\\
+		
+		Differentiable plasticity
+		\citep{miconi2018differentiable}
+		&
+		Plastic synaptic traces
+		&
+		Yes & No & Not req. & Yes
+		&
+		Local Hebbian synaptic adaptation combined
+		with gradient-based optimization of network
+		and plasticity parameters.
+		\\
+		
+		Neural Turing Machines
+		\citep{graves2014neural}
+		&
+		External differentiable memory
+		&
+		Partial & No & No & Yes
+		&
+		Learned read and write operations within
+		a separate differentiable memory module.
+		\\
+		
+		Differentiable Neural Computers
+		\citep{graves2016hybrid}
+		&
+		Structured external memory
+		&
+		Partial & No & No & Yes
+		&
+		Dynamic memory-slot allocation and temporal
+		linkage within a fixed external memory matrix.
+		\\
+		
+		\midrule
+		
+		\multicolumn{7}{@{}l}{
+			\textit{Energy-based learning and implicit computation}
+		}\\
+		\addlinespace[2pt]
+		
+		Equilibrium Propagation
+		\citep{scellier2017equilibrium}
+		&
+		Energy-network parameters
+		&
+		No & No & Not req. & Yes
+		&
+		Local synaptic updates implementing
+		gradient-based credit assignment through
+		energy relaxation.
+		\\
+		
+		Prospective Configuration
+		\citep{song2024inferring}
+		&
+		Activity and synaptic weights
+		&
+		No & No & Not req. & Yes
+		&
+		Internal activity inference preceding
+		task-dependent synaptic adaptation.
+		\\
+		
+		Deep Equilibrium Models
+		\citep{bai2019deep}
+		&
+		Implicit transformation parameters
+		&
+		No & No & Not req. & Yes
+		&
+		Fixed-point computation with implicit
+		differentiation through equilibrium states.
+		\\
+		
+		\midrule
+		
+		\textbf{Energy Neurons (ours)}
+		&
+		Neuron-specific adaptive Gaussian-energy landscapes
+		&
+		Yes & Yes & Yes & Yes
+		&
+		Associative state relaxation and local Hebbian
+		adaptation within individual computational units,
+		combined with gradient-trained network interactions.
+		\\
+		
+		\bottomrule
+		
+	\end{tabularx}
+	
+	\vspace{3pt}
+	
+	\begin{minipage}{\textwidth}
+		\scriptsize
+		
+		\textit{Notes.}
+		``Yes'' indicates that the mechanism is explicitly
+		supported by the cited formulation.
+		``No'' indicates that the mechanism is not explicitly
+		implemented in that formulation.
+		``Partial'' denotes a related mechanism that does not
+		fully satisfy the operational definition.
+		``Not req.'' indicates that the mechanism is not
+		required by the formulation.
+		
+		\textit{Local memory adaptation} refers to
+		experience-dependent modification of memory
+		representations through activity-dependent or
+		online memory-update mechanisms, independently
+		of direct task-gradient optimization.
+		This category does not imply that all such
+		mechanisms are Hebbian or spatially local.
+		
+		\textit{Structural growth} refers to the introduction
+		of new representational components, including
+		internal memory components, rather than the
+		occupation of preallocated memory slots.
+		
+		\textit{Associative attractors} refer to stable
+		states of retrieval dynamics that support
+		associative recall, rather than fixed points
+		of computation in general.
+		
+		\textit{Task-gradient learning} refers to
+		optimization of task-dependent objectives
+		through gradient-based methods, including
+		backpropagation, equilibrium-based learning,
+		and implicit differentiation.
+		
+		The categories are descriptive rather than
+		evaluative. Their presence does not imply
+		superior performance, biological plausibility,
+		or computational efficiency. The comparison
+		is representative rather than exhaustive.
+		
+	\end{minipage}
+	
+\end{table}
+\section{Single Energy Neuron }
+\subsection{Multidimensional Energy Neuron}
+\label{app:multidimensional_neuron}
+
+\paragraph{Neuron model.}
+We consider an energy-based neuron with a continuous
+multidimensional internal state $z\in\mathbb{R}^{d}$.
+Its autonomous energy function is defined as
+\begin{equation}
+	E_w(z)=
+	\frac{\kappa}{2}\|z\|^2
+	-\sum_{j=1}^{M}w_j
+	\exp\left(
+	-\frac{\|z-c_j\|^2}{2\sigma^2}
+	\right),
+	\label{eq:app_md_energy}
+\end{equation}
+where $M$ denotes the current number of Gaussian
+components, $c_j\in\mathbb{R}^{d}$ denotes the center
+of the $j$-th Gaussian basis function,
+$\sigma>0$ is the Gaussian bandwidth,
+$\kappa>0$ controls quadratic confinement,
+and $w_j\geq0$ is the corresponding
+learnable basis strength. The number of components $M$ may be fixed
+or dynamically increased through novelty-driven
+memory allocation, starting from an initial
+number $M_0$ and subject to a prescribed
+capacity limit $M_{\max}$. For fixed, finite energy parameters, the quadratic
+confinement term ensures coercivity, since
+\begin{equation}
+	E_w(z)\geq
+	\frac{\kappa}{2}\|z\|^2-\sum_{j=1}^{M}w_j
+	\longrightarrow+\infty
+	\quad\text{as }\|z\|\to\infty.
+\end{equation}
+Consequently, the energy function has compact
+sublevel sets and admits at least one global
+minimizer \citep{beck2017first}.
+The confinement term also provides a restoring
+force $-\kappa z$ in regions where the Gaussian
+contributions become negligible.
+Excessive confinement, however, may distort
+or suppress associative attractors.
+
+
+\paragraph{Adaptive basis allocation.}
+Following the general principle of adaptive
+resource allocation in kernel-based architectures
+\citep{platt1991resource,nowicki2010flexible},
+the Gaussian basis is constructed incrementally
+from incoming inputs rather than initialized
+as a fixed collection of centers.
+This allows the neuron to adapt its internal
+representational structure to the observed data
+without requiring prior knowledge of their
+spatial distribution.
+
+For an input $u\in\mathbb{R}^{d}$,
+a new center is allocated when
+\begin{equation}
+	\min_{1\leq j\leq M}
+	\|u-c_j\|>\nu\sigma,
+	\label{eq:app_md_allocation}
+\end{equation}
+provided that $M<M_{\max}$.
+When $M=0$, the first input initializes
+the basis. Here, $\nu>0$ is a dimensionless
+novelty threshold and $M_{\max}$ is the maximum
+number of Gaussian centers. Scaling the allocation threshold by $\sigma$
+relates structural growth to the characteristic
+spatial extent of existing Gaussian components.
+Nearby inputs share existing Gaussian components,
+while inputs farther from existing centers create
+new components if the capacity limit has not been
+reached. Each new component is assigned an initial
+weight $w_{\mathrm{init}}>0$.
+In this way, the number and locations of Gaussian
+components adapt to the input data.
+
+ For simplicity, we use the same bandwidth $\sigma$
+for all Gaussian components. Nevertheless, the
+resulting energy landscape can exhibit minima
+with different depths, curvatures, and basin sizes
+due to differences in component strengths, spatial
+arrangement, and overlap.
+\paragraph{Conditioned state relaxation.}
+For an input $u\in\mathbb{R}^{d}$,
+the neuron evolves toward a local minimum
+of the input-conditioned energy
+\begin{equation}
+E_w(z\mid u)=
+E_w(z)+\frac{\gamma}{2}\|z-u\|^2,
+\label{eq:app_md_conditioned}
+\end{equation}
+where $\gamma\geq0$ controls the strength
+of temporary input attraction.
+
+The relaxed state is
+\begin{equation}
+z^*(u)=
+\operatorname*{local\,argmin}_{z\in\mathbb{R}^{d}}
+E_w(z\mid u).
+\label{eq:app_md_relaxation}
+\end{equation}
+
+The corresponding energy gradient is
+\begin{equation}
+\nabla_z E_w(z\mid u)
+=\kappa z
++\frac{1}{\sigma^2}\sum_{j=1}^{M}w_j\phi_j(z)(z-c_j)
++\gamma(z-u),
+\label{eq:app_md_gradient}
+\end{equation}
+
+where
+\begin{equation}
+\phi_j(x)=
+\exp\left(
+-\frac{\|x-c_j\|^2}{2\sigma^2}
+\right).
+\end{equation}
+
+The input-conditioning term affects state
+relaxation but does not modify the
+autonomous energy function directly.
+
+\paragraph{Local plasticity.}
+Following conditioned relaxation, the Gaussian
+basis strengths are updated through local
+activity-dependent plasticity. We introduce
+the following local surrogate objective for
+each Gaussian component:
+\begin{equation}
+	\mathcal{L}_j(w_j)=
+	\frac{\lambda}{2\eta}w_j^2
+	-w_j\phi_j(u_t)
+	\left[(1-\rho)\phi_j(z^*(u_t))
+	+\rho\phi_j(u_t)\right],
+	\label{eq:app_md_plasticity_objective}
+\end{equation}
+where $\eta>0$ is the plasticity learning rate,
+$\lambda\in[0,1]$ is the decay coefficient,
+and $\rho\in[0,1]$ controls the relative
+contributions of state-dependent and
+input-driven reinforcement.
+
+The first term penalizes excessive growth of
+the basis strength, while the second rewards
+component activation by the incoming input
+and the relaxed internal state.
+
+Treating the relaxed state $z^*(u_t)$ as fixed
+during the plasticity update, differentiation
+with respect to $w_j$ gives
+\begin{equation}
+	\frac{\partial\mathcal{L}_j}{\partial w_j}
+	=\frac{\lambda}{\eta}w_j
+	-\phi_j(u_t)
+	\left[(1-\rho)\phi_j(z^*(u_t))
+	+\rho\phi_j(u_t)\right].
+	\label{eq:app_md_plasticity_gradient}
+\end{equation}
+
+Applying a gradient descent step,
+\begin{equation}
+	w_j^{(t+1)}=w_j^{(t)}
+	-\eta\left.
+	\frac{\partial\mathcal{L}_j}{\partial w_j}
+	\right|_{w_j=w_j^{(t)}},
+\end{equation}
+yields the local plasticity rule
+\begin{equation}
+	w_j^{(t+1)}=(1-\lambda)w_j^{(t)}
+	+\eta\phi_j(u_t)
+	\left[(1-\rho)\phi_j(z^*(u_t))
+	+\rho\phi_j(u_t)\right].
+	\label{eq:app_md_hebbian}
+\end{equation}
+
+This update depends only on the activities
+of the corresponding Gaussian component
+and requires neither class labels nor
+task-dependent gradients.
+
+At $\rho=0$, the update couples input
+activity to the relaxed internal state:
+\begin{equation}
+	\Delta w_j
+	=
+	-\lambda w_j
+	+\eta\phi_j(u_t)\phi_j(z^*(u_t)).
+\end{equation}
+
+Classical Hebbian learning modifies synaptic
+strengths based on the co-activation of neurons
+\citep{hebb1949organization,oja1982simplified}.
+In contrast, the proposed rule operates within
+an individual neuron, reinforcing Gaussian
+components according to their co-activation
+by the incoming input and the relaxed internal
+state. Thus, plasticity modifies the neuron's
+internal energy landscape rather than its
+connections to other neurons.
+
+Unlike classical synaptic Hebbian learning,
+which reinforces connections between neurons,
+this rule operates within an individual neuron.
+It reinforces Gaussian components that are
+activated by both the incoming input and
+the relaxed internal state.
+
+At $\rho=1$, the update becomes purely
+input-driven:
+\begin{equation}
+	\Delta w_j
+	=
+	-\lambda w_j
+	+\eta\phi_j(u_t)^2.
+\end{equation}
+
+Intermediate values interpolate between
+these two forms of local reinforcement,
+controlling the influence of internal
+relaxation on memory formation. The decay term gradually weakens components
+that receive little reinforcement.
+
+\paragraph{Autonomous dynamics and attractors.}
+Through basis allocation and local plasticity,
+the neuron gradually constructs an internal energy
+landscape that reflects its previous experience.
+Once input conditioning is removed, the internal
+state evolves according to this learned landscape
+alone. With the energy parameters held fixed,
+the autonomous dynamics can be described by
+continuous-time gradient flow:
+\begin{equation}
+	\frac{dz}{dt}=-\nabla_z E_w(z).
+	\label{eq:app_md_dynamics}
+\end{equation}
+
+The state therefore moves in the direction of
+decreasing energy. By the chain rule,
+\begin{equation}
+	\frac{dE_w(z)}{dt}
+	=-\|\nabla_z E_w(z)\|^2
+	\leq0.
+	\label{eq:app_md_dissipation}
+\end{equation}
+Thus, the autonomous energy acts as a Lyapunov
+function for the internal dynamics.
+
+Of particular interest are stationary states
+at which the internal dynamics vanish:
+\begin{equation}
+	\nabla_z E_w(z^*)=0.
+\end{equation}
+Not all stationary states, however, correspond
+to stable attractors. A sufficient condition
+for local asymptotic stability is that the
+energy has positive curvature in every direction
+around the equilibrium:
+\begin{equation}
+	\lambda_{\min}
+	\left(\nabla_z^2 E_w(z^*)\right)>0.
+	\label{eq:app_md_stability}
+\end{equation}
+
+To understand how the Gaussian components
+contribute to this local stability, we examine
+the Hessian of the autonomous energy:
+\begin{equation}
+	\nabla_z^2 E_w(z)
+	=\kappa I_d
+	+\sum_{j=1}^{M}w_j\phi_j(z)
+	\left[
+	\frac{I_d}{\sigma^2}
+	-\frac{(z-c_j)(z-c_j)^\top}{\sigma^4}
+	\right].
+	\label{eq:app_md_hessian}
+\end{equation}
+
+The quadratic confinement provides a uniform
+positive contribution to the curvature, while
+the Gaussian components modify it locally.
+Their strengths, relative positions, and overlap
+determine the number, locations, and stability
+of the resulting equilibria. Multiple stable equilibria may therefore coexist
+within a single neuron, forming an internal
+attractor landscape. Through local plasticity,
+previous experience can reshape this landscape
+and thereby influence the neuron's subsequent
+autonomous dynamics.
+
+\paragraph{Associative retrieval.}
+Associative memory relies on the ability of a
+dynamical system to recover stored representations
+from partial or perturbed inputs
+\citep{hopfield1982,hopfield1984neurons,ramsauer2021hopfield}.
+In Energy Neurons, this process takes place within
+the internal energy landscape of an individual
+neuron.
+
+Given a cue $u$, retrieval proceeds through
+conditioned relaxation followed by autonomous
+relaxation. The first stage allows the incoming
+cue to guide the internal state toward a region
+of the learned energy landscape. Once the
+conditioned state $z^*(u)$ is reached, the input
+attraction is removed, and the neuron continues
+to evolve autonomously:
+\begin{equation}
+	\frac{dz}{dt}=-\nabla_z E_w(z),
+	\qquad z(0)=z^*(u).
+\end{equation}
+
+The retrieved state is defined as the limiting
+state of this autonomous relaxation:
+\begin{equation}
+	\hat z(u)=\lim_{t\to\infty}z(t),
+	\label{eq:app_md_retrieval}
+\end{equation}
+provided that the limit exists.
+
+The motivation for separating retrieval into two
+stages is to distinguish cue-guided initialization
+from autonomous memory reconstruction. Conditioned
+relaxation balances the incoming observation against
+the learned energy landscape, while subsequent
+autonomous relaxation removes the remaining input
+bias and allows the state to approach a learned
+attractor.
+
+Removing the input attraction allows the internal
+state to approach a learned attractor without
+being continuously constrained by the incoming cue.
+Consequently, incomplete or perturbed inputs may
+lead to the same retrieved state if their conditioned
+states belong to the same basin of attraction.
+
+In practice, retrieval is approximated by a finite
+number of autonomous relaxation steps.
+
+
+\subsection{One-Dimensional Attractor Formation and Capacity}
+\label{app:1d_attractors}
+
+We investigate how adaptive basis allocation
+and local plasticity produce associative attractors
+ within a
+single Energy Neuron, and how its capacity depends
+on the Gaussian basis budget and memory density.
+
+First, we consider the one-dimensional case ($d=1$) of
+Eq.~\eqref{eq:app_md_energy}, with autonomous energy
+\begin{equation}
+	E_w(z)=\frac{\kappa}{2}z^2
+	-\sum_{j=1}^{M}w_j
+	\exp\left(-\frac{(z-c_j)^2}{2\sigma^2}\right).
+	\label{eq:app_1d_energy}
+\end{equation}
+Here, $M$ denotes the number of allocated Gaussian
+components, and $N$ denotes the maximum basis budget,
+such that $M\leq N$.
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=\textwidth]
+	{figures/energy_1d_25_panels.png}
+	\caption{
+		Evolution of one-dimensional adaptive Gaussian
+		energy landscapes.
+		Rows vary the maximum Gaussian basis budget
+		$N$, while columns vary the number of input
+		groups $G$. Colored curves show five training
+		checkpoints, and orange markers indicate
+		detected local minima.
+		Distinct energy wells emerge through local
+		plasticity, while high memory density can
+		produce overlapping wells, attractor merging,
+		and capacity saturation.
+	}
+	\label{fig:app_1d_evolution}
+\end{figure*}
+
+\paragraph{Experimental setup.}
+The task is to learn a set of distinct scalar
+memories from noisy observations without explicit
+memory labels. We define $G$ target values
+$\{\mu_g\}_{g=1}^{G}$ uniformly spaced within
+$[-1.7,1.7]$. Each target value defines a memory
+group from which observations are generated as
+\begin{equation}
+	u_t=\mu_{g_t}+\epsilon_t,
+	\qquad \epsilon_t\sim\mathcal{N}(0,\tau^2),
+\end{equation}
+where $g_t$ is sampled uniformly from
+$\{1,\ldots,G\}$.
+
+We vary the
+maximum Gaussian basis budget
+$N\in\{2,4,8,16,32\}$ and the number of
+target memories $G\in\{2,4,8,16,32\}$, yielding
+25 experimental configurations. We use $M_0=0$,
+$\sigma=0.1$, $\kappa=0.12$,
+$\gamma=1.2$, $\eta=0.035$, $\lambda=0$,
+$\nu=1.5$, $w_{\mathrm{init}}=0.05$, and $\rho=1$.
+Allocation and plasticity follow
+Eqs.~\eqref{eq:app_md_allocation}
+and~\eqref{eq:app_md_hebbian}, respectively.
+Setting $\rho=1$ isolates input-driven reinforcement.
+Each configuration receives $150G$ training inputs.
+At each step, a target memory is selected uniformly
+at random and perturbed by Gaussian noise with
+standard deviation $\tau=0.06$.
+Each configuration is evaluated once using a
+configuration-specific random seed for reproducibility.
+Energy landscapes are recorded at 0\%, 25\%, 50\%,
+75\%, and 100\% of training.
+
+\paragraph{Attractor detection.}
+After training, the energy landscape is evaluated
+on a fixed grid of 1601 uniformly spaced points
+over $[-2.3,2.3]$. The evaluation interval extends
+beyond the target memory range to allow detection
+of minima outside this range.
+Local minima are identified using peak detection
+on the negative energy profile
+(\texttt{scipy.signal.find\_peaks};
+\citealp{virtanen2020scipy}), with minimum prominence
+$\max\{0.01,0.015(E_{\max}-E_{\min})\}$
+and minimum separation of approximately $0.04$.
+The resulting counts represent numerically
+distinguishable minima rather than all mathematical
+local minima. These thresholds were chosen to resolve distinct
+energy wells while excluding minor fluctuations.
+
+\paragraph{Attractor formation and capacity.}
+Figure~\ref{fig:app_1d_evolution} shows the formation
+of energy wells during training.
+For example, with $N=8$ and $G=8$, eight minima are
+detected, whereas with $N=32$ and $G=32$, the neuron
+allocates 19 Gaussian components ($M=19$), forming
+seven minima.
+The separation between neighboring target memories
+relative to the Gaussian width ($\Delta/\sigma$)
+decreases from $4.86$ at $G=8$ to $1.10$ at $G=32$.
+At higher memory densities, the novelty criterion
+may limit component allocation, while Gaussian overlap
+can lead to the merging of energy wells.
+The number of allocated Gaussian components
+therefore need not coincide with the number
+of detected attractors, consistent with established
+results on the modality of Gaussian mixtures
+\citep{carreiraperpinan2003number}.
+
+\subsection{Two-Dimensional Attractor Capacity and Hebbian Mixing}
+\label{app:2d_attractor_capacity}
+
+We investigate how Hebbian reinforcement, Gaussian
+width, and memory load affect attractor formation,
+associative memory capacity, and retrieval robustness
+in a two-dimensional Energy Neuron.
+\begin{figure*}[!b]
+	\centering
+	\includegraphics[width=0.95\textwidth]
+	{figures/figure1_rho_evolution.png}
+\caption{
+	Two-dimensional attractor formation under Hebbian
+	mixing ($\sigma=0.22$).
+	Columns correspond to memory loads
+	$G\in\{5,10,20,40\}$, while rows vary the mixing
+	coefficient $\rho\in\{0,0.5,0.8,0.9,1.0\}$.
+	Red crosses indicate target memories, and red
+	dots denote detected stable minima.
+	Darker regions correspond to lower relative
+	autonomous energy.
+	At low memory loads, distinct attractors form
+	across all tested values of $\rho$.
+	At higher memory loads, larger values of $\rho$
+	generally lead to more distinct minima, with
+	36 detected minima for $G=40$ at $\rho=1$.
+}
+	\label{fig:app_2d_capacity}
+\end{figure*}
+\paragraph{Experimental setup.}
+We consider a neuron with internal state
+$z\in\mathbb{R}^{2}$ and the autonomous energy function
+defined in Eq.~\eqref{eq:app_md_energy}.
+The task is to store $G$ target memories
+$\{\mu_g\}_{g=1}^{G}$, where $\mu_g\in\mathbb{R}^{2}$.
+Target memories are sampled from a bounded domain
+with radius $1.7$, subject to a minimum pairwise
+Euclidean distance of $0.35$ in the quantitative
+experiments. As in the one-dimensional experiment, training inputs
+are generated by uniformly sampling target memories
+and adding Gaussian noise,
+\begin{equation}
+	u_t=\mu_{g_t}+\epsilon_t,
+	\qquad
+	\epsilon_t\sim\mathcal{N}(0,\tau^2 I_2),
+\end{equation}
+where $g_t$ is sampled uniformly from
+$\{1,\ldots,G\}$.
+Gaussian centers are allocated adaptively during
+training, without explicit memory labels. We first visualize the learned energy landscapes for
+$G\in\{5,10,20,40\}$ and
+$\rho\in\{0,0.5,0.8,0.9,1.0\}$ at
+$\sigma=0.22$.
+We then perform quantitative sweeps over the same
+memory loads, using
+$\rho\in\{0,0.5,0.8,0.9,0.95,0.975,1.0\}$
+and
+$\sigma\in\{0.15,0.18,0.22,0.26,0.30\}$. We use a maximum Gaussian basis budget $N=361$,
+$\kappa=0.025$, $\gamma=0.12$, $\eta=0.035$,
+$\lambda=0$, $\nu=1.5$, and
+$w_{\mathrm{init}}=0.05$.
+The quantitative experiments use training-input noise
+standard deviation $\tau=0.015$, and $1{,}600G$
+training presentations.
+Smaller memory sets are subsets of larger ones.
+For each memory load and seed, all reinforcement
+configurations receive identical training inputs.
+Results are reported as mean and sample standard
+deviation over five independent seeds.  After training, autonomous energy minimization
+is initialized from target memories, allocated Gaussian
+centers, clean retrieval states, and 80 additional
+points sampled uniformly from $[-2,2]^2$.
+Candidate minima are retained if the gradient norm
+does not exceed $10^{-4}$ and the smallest Hessian
+eigenvalue exceeds $10^{-6}$.
+Candidates within $0.08$ of an already detected
+minimum are discarded. Clean retrieval is performed by initializing retrieval
+at the target memory itself.
+Each retrieved state is assigned to its nearest
+detected minimum if the distance is less than $0.16$.
+Noisy retrieval is evaluated using ten independent
+Gaussian perturbations per memory with per-coordinate
+standard deviation $0.04$.
+Retrieval is successful if the resulting state lies
+within $0.16$ of the minimum uniquely assigned to
+the target memory during clean retrieval.
+Memories without a uniquely assigned minimum are
+counted as retrieval failures.
+Overall retrieval accuracy is computed across all
+target memories.
+
+\paragraph{Robustness and energy diagnostics.}
+We test retrieval robustness by adding Gaussian noise
+to target memories,
+\begin{equation}
+	u=\mu_g+\epsilon s\xi,
+	\qquad
+	\xi\sim\mathcal{N}(0,I_2),
+\end{equation}
+where $s$ is the median nearest-neighbor distance
+between target memories and $\epsilon$ controls
+the noise level.
+We test
+$\epsilon\in\{0,0.05,0.1,0.2,0.3,0.5,0.75,1,1.5,2\}$,
+with ten perturbations per memory at each level. Conditional recovery is the fraction of successful
+retrievals among memories with uniquely assigned
+attractors.
+We estimate the noise level $\epsilon_{50}$ at which
+conditional recovery first drops to 50\% by linear
+interpolation.
+If no such crossing occurs, $\epsilon_{50}$ is left
+undefined.
+At $\epsilon=0.2$, we report retrieval accuracy
+across all target memories (Retrieval@0.2) and
+among memories with uniquely assigned attractors
+(Conditional@0.2).To characterize energy well curvature, we report
+the smallest Hessian eigenvalue across all detected
+minima. For each minimum, we estimate energy barriers along
+straight-line paths to its three nearest neighboring
+minima (or fewer if unavailable).
+The energy is evaluated at $K=101$ uniformly
+spaced points along each path.
+Each barrier is the maximum energy along the path
+minus the energy at the starting minimum.
+We retain the smallest barrier for each minimum
+and report their median.
+\paragraph{Effect of Hebbian mixing.}
+Figure~\ref{fig:app_2d_capacity} shows the learned
+energy landscapes for different values of $\rho$
+at fixed Gaussian width $\sigma=0.22$.
+At low memory loads, distinct attractors generally
+form near the target memories.
+At higher memory loads, smaller values of $\rho$
+produce fewer distinct minima, whereas larger
+values help preserve individual energy wells.
+\begin{table*}[t]
+	\centering
+	\caption{
+		Effect of Hebbian mixing at fixed Gaussian width
+		$\sigma=0.18$.
+		$G$ is the number of target memories and $\rho$
+		is the Hebbian mixing coefficient.
+		Minima denotes the number of detected stable minima.
+		Retrieval is the overall retrieval accuracy under
+		Gaussian noise with standard deviation $0.04$.
+		$\epsilon_{50}$ is the normalized noise level at which
+		conditional recovery drops to 50\%.
+		Barrier proxy is the median of the smallest estimated
+		straight-line barriers from each minimum to its
+		neighboring minima.
+		Curvature is the smallest Hessian eigenvalue across
+		all detected minima.
+		Retrieval@0.2 and Conditional@0.2 denote retrieval
+		accuracy at $\epsilon=0.2$ across all target memories
+		and only those with uniquely assigned attractors,
+		respectively.
+		Results are reported as mean $\pm$ sample standard
+		deviation across five seeds, excluding undefined values.
+	}
+	\label{tab:rho_at_sigma018}
+	
+	\begingroup
+	\scriptsize
+	\setlength{\tabcolsep}{3pt}
+	\renewcommand{\arraystretch}{1.18}
+	
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}cclllllll@{}}
+			\toprule
+			$G$ & $\rho$ & Minima & Retrieval
+			& $\epsilon_{50}$ & Barrier proxy & Curvature
+			& Retrieval@0.2 & Conditional@0.2 \\
+			\midrule
+			
+			5 & 0
+			& $5.4 \pm 0.9$
+			& $0.832 \pm 0.230$
+			& $0.763 \pm 0.085$
+			& $42.87 \pm 11.44$
+			& $606.1 \pm 835.1$
+			& $0.768 \pm 0.216$
+			& $0.912 \pm 0.069$ \\
+			
+			& 0.5
+			& $5.4 \pm 0.9$
+			& $0.824 \pm 0.241$
+			& $0.737 \pm 0.118$
+			& $42.86 \pm 10.41$
+			& $602.7 \pm 829.6$
+			& $0.752 \pm 0.242$
+			& $0.885 \pm 0.116$ \\
+			
+			& 0.95
+			& $5.6 \pm 0.5$
+			& $0.980 \pm 0.028$
+			& $0.742 \pm 0.104$
+			& $39.60 \pm 15.43$
+			& $459.0 \pm 708.4$
+			& $0.900 \pm 0.085$
+			& $0.900 \pm 0.085$ \\
+			
+			\midrule
+			
+			10 & 0
+			& $8.8 \pm 0.8$
+			& $0.758 \pm 0.167$
+			& $0.706 \pm 0.184$
+			& $49.07 \pm 5.91$
+			& $1583.0 \pm 84.0$
+			& $0.682 \pm 0.149$
+			& $0.898 \pm 0.029$ \\
+			
+			& 0.5
+			& $9.2 \pm 0.8$
+			& $0.836 \pm 0.166$
+			& $0.692 \pm 0.167$
+			& $46.46 \pm 4.56$
+			& $1272.7 \pm 124.7$
+			& $0.758 \pm 0.146$
+			& $0.906 \pm 0.057$ \\
+			
+			& 0.95
+			& $10.0 \pm 0.0$
+			& $0.988 \pm 0.016$
+			& $0.633 \pm 0.154$
+			& $41.36 \pm 8.70$
+			& $925.2 \pm 460.2$
+			& $0.880 \pm 0.038$
+			& $0.880 \pm 0.038$ \\
+			
+			\midrule
+			
+			20 & 0
+			& $15.4 \pm 2.1$
+			& $0.526 \pm 0.154$
+			& $0.692 \pm 0.136$
+			& $33.76 \pm 4.78$
+			& $887.4 \pm 465.8$
+			& $0.485 \pm 0.127$
+			& $0.922 \pm 0.049$ \\
+			
+			& 0.5
+			& $17.2 \pm 2.3$
+			& $0.659 \pm 0.192$
+			& $0.564 \pm 0.112$
+			& $23.59 \pm 6.05$
+			& $798.3 \pm 402.0$
+			& $0.594 \pm 0.163$
+			& $0.891 \pm 0.043$ \\
+			
+			& 0.95
+			& $18.8 \pm 1.1$
+			& $0.831 \pm 0.142$
+			& $0.488 \pm 0.040$
+			& $19.24 \pm 9.49$
+			& $403.7 \pm 252.8$
+			& $0.728 \pm 0.129$
+			& $0.843 \pm 0.040$ \\
+			
+			\midrule
+			
+			40 & 0
+			& $21.0 \pm 1.7$
+			& $0.215 \pm 0.064$
+			& $0.691 \pm 0.097$
+			& $29.83 \pm 4.43$
+			& $872.7 \pm 286.8$
+			& $0.203 \pm 0.054$
+			& $0.913 \pm 0.056$ \\
+			
+			& 0.5
+			& $24.8 \pm 1.9$
+			& $0.313 \pm 0.042$
+			& $0.505 \pm 0.044$
+			& $17.99 \pm 5.00$
+			& $655.1 \pm 223.8$
+			& $0.275 \pm 0.033$
+			& $0.834 \pm 0.028$ \\
+			
+			& 0.95
+			& $30.8 \pm 3.1$
+			& $0.498 \pm 0.086$
+			& $0.420 \pm 0.025$
+			& $9.52 \pm 2.89$
+			& $177.6 \pm 118.8$
+			& $0.425 \pm 0.066$
+			& $0.768 \pm 0.017$ \\
+			
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\endgroup
+\end{table*}
+Table~\ref{tab:rho_at_sigma018} quantifies the effect
+of Hebbian mixing at fixed Gaussian width $\sigma=0.18$.
+Across all tested memory loads, increasing $\rho$
+improves overall retrieval accuracy and generally
+increases the number of detected minima.
+At fixed $\rho$, retrieval accuracy generally decreases
+as the memory load increases. For example, at $G=20$, increasing $\rho$ from
+$0$ to $0.95$ improves noisy retrieval accuracy
+from $0.526\pm0.154$ to $0.831\pm0.142$.
+At $G=40$, retrieval accuracy increases from
+$0.215\pm0.064$ to $0.498\pm0.086$, while the
+number of detected minima increases from
+$21.0\pm1.7$ to $30.8\pm3.1$. Increasing $\rho$ also reduces the estimated energy
+barriers and minimum curvature across all tested
+memory loads. Thus, larger values of $\rho$ favor
+the formation of distinct attractors and improve
+overall retrieval, but produce weaker local
+energy confinement.
+
+\begin{figure*}[!b]
+	\centering
+	\includegraphics[width=\textwidth]{figures/sigma_sweep.png}
+	\caption{
+		Effect of Gaussian width on attractor formation,
+		associative retrieval, and robustness at fixed
+		Hebbian mixing coefficient $\rho=0.95$.
+		(a) Number of detected stable minima as a function
+		of Gaussian width.
+		(b) Noisy retrieval accuracy as a function of
+		Gaussian width.
+		(c) Conditional recovery threshold $\epsilon_{50}$
+		as a function of memory load.
+		Curves represent different memory loads
+		$G\in\{5,10,20,40\}$ in (a,b), and Gaussian widths
+		$\sigma\in\{0.15,0.18,0.22,0.26,0.30\}$ in (c).
+		Solid lines indicate means and shaded regions
+		indicate $\pm 1$ sample standard deviation across
+		five seeds, excluding undefined values.
+	}
+	\label{fig:sigma_sweep_1x3}
+\end{figure*}
+
+
+
+\paragraph{Effect of Gaussian width.}
+We next examine the effect of Gaussian width at
+fixed $\rho=0.95$.
+Table~\ref{tab:sigma_at_rho095_n20} reports the results
+for $G=20$.
+Increasing $\sigma$ generally reduces both the number
+of detected minima and retrieval accuracy, with a
+more pronounced reduction at higher memory loads. For example, at $G=20$, increasing $\sigma$ from
+$0.15$ to $0.30$ reduces the number of detected
+minima from $20.0\pm0.0$ to $9.2\pm3.6$,
+while noisy retrieval accuracy falls from
+$0.917\pm0.049$ to $0.182\pm0.160$.
+At $G=40$, retrieval accuracy decreases from
+$0.853$ to $0.034$ over the same range of
+Gaussian widths.The same trend holds for noise scaled by memory
+spacing ($\epsilon=0.2$) instead of a fixed
+standard deviation of $0.04$.
+Overall retrieval accuracy decreases sharply with
+increasing $\sigma$, whereas conditional recovery
+declines more gradually.
+This suggests that broader Gaussian components
+primarily reduce the number of individually
+retrievable memories, while memories that retain
+uniquely assigned attractors remain relatively
+robust to noise.
+
+Figure~\ref{fig:sigma_sweep_1x3} shows that at larger
+$\sigma$, the number of detected minima depends less
+on memory load (a), while $\epsilon_{50}$ generally
+decreases with memory load (c).
+The dependence of $\epsilon_{50}$ on $\sigma$ is
+not monotonic.
+At larger $\sigma$, neighboring Gaussian components
+overlap more strongly, which may explain the merging
+of energy wells. At $G=20$ and $\rho=0.95$, $\epsilon_{50}$
+varies between approximately $0.49$ and $0.55$,
+despite a sharp decrease in overall retrieval accuracy.
+At fixed $\sigma=0.18$ and $G=40$, increasing $\rho$
+from $0$ to $0.95$ reduces $\epsilon_{50}$ from
+$0.691\pm0.097$ to $0.420\pm0.025$, even though
+overall retrieval accuracy improves.
+Note that $\epsilon_{50}$ is computed only for memories
+with uniquely assigned attractors, and these memories
+may differ between configurations. At $G=20$ and $\rho=0.95$, increasing $\sigma$
+from $0.15$ to $0.30$ reduces the minimum curvature
+from $1311.4\pm374.3$ to $145.6\pm69.0$.
+The estimated energy barriers also vary with $\sigma$,
+but not monotonically.
+These estimates are based on straight-line paths
+between minima rather than minimum-energy paths.
+
+\begin{table*}[t]
+	\centering
+	\caption{
+		Effect of Gaussian width $\sigma$ at fixed Hebbian
+		mixing $\rho=0.95$ and memory load $G=20$.
+		Minima denotes the number of detected stable minima.
+		Retrieval is the overall retrieval accuracy under
+		Gaussian noise with standard deviation $0.04$.
+		$\epsilon_{50}$ is the normalized noise level at which
+		conditional recovery first drops to 50\%.
+		Barrier proxy is the median of the smallest estimated
+		straight-line barriers from each minimum to its
+		neighboring minima.
+		Curvature is the smallest Hessian eigenvalue across
+		all detected minima.
+		Retrieval@0.2 and Conditional@0.2 denote retrieval
+		accuracy under Gaussian noise with standard deviation
+		$0.2s$, where $s$ is the median nearest-neighbor
+		distance between target memories.
+		The former is evaluated across all target memories,
+		and the latter only across memories with uniquely
+		assigned attractors.
+		Results are reported as mean $\pm$ sample standard
+		deviation across five seeds, excluding undefined values.
+	}
+	\label{tab:sigma_at_rho095_n20}
+	
+	\begingroup
+	\scriptsize
+	\setlength{\tabcolsep}{3pt}
+	\renewcommand{\arraystretch}{1.12}
+	
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}cclllllll@{}}
+			\toprule
+			$G$ & $\sigma$ & Minima & Retrieval
+			& $\epsilon_{50}$ & Barrier proxy & Curvature
+			& Retrieval@0.2 & Conditional@0.2 \\
+			\midrule
+			
+			20 & 0.15
+			& $20.0 \pm 0.0$
+			& $0.917 \pm 0.049$
+			& $0.504 \pm 0.047$
+			& $28.48 \pm 10.90$
+			& $1311.4 \pm 374.3$
+			& $0.816 \pm 0.048$
+			& $0.869 \pm 0.033$ \\
+			
+			& 0.18
+			& $18.8 \pm 1.1$
+			& $0.831 \pm 0.142$
+			& $0.488 \pm 0.040$
+			& $19.24 \pm 9.49$
+			& $403.7 \pm 252.8$
+			& $0.728 \pm 0.129$
+			& $0.843 \pm 0.040$ \\
+			
+			& 0.22
+			& $15.0 \pm 2.1$
+			& $0.529 \pm 0.177$
+			& $0.508 \pm 0.108$
+			& $15.00 \pm 6.16$
+			& $245.0 \pm 75.9$
+			& $0.457 \pm 0.150$
+			& $0.809 \pm 0.087$ \\
+			
+			& 0.26
+			& $10.8 \pm 3.7$
+			& $0.286 \pm 0.256$
+			& $0.544 \pm 0.184$
+			& $21.82 \pm 9.24$
+			& $207.1 \pm 96.2$
+			& $0.249 \pm 0.203$
+			& $0.795 \pm 0.123$ \\
+			
+			& 0.30
+			& $9.2 \pm 3.6$
+			& $0.182 \pm 0.160$
+			& $0.549 \pm 0.161$
+			& $20.10 \pm 12.72$
+			& $145.6 \pm 69.0$
+			& $0.153 \pm 0.135$
+			& $0.753 \pm 0.099$ \\
+			
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\endgroup
+\end{table*}
+
+Both Hebbian mixing and Gaussian width affect
+associative memory capacity.
+Larger values of $\rho$ improve memory separation
+under high load, but interference remains.
+Narrower Gaussian kernels preserve more distinct
+attractors, whereas broader kernels reduce memory
+capacity and retrieval accuracy.
+The number of detected minima alone is therefore
+insufficient to characterize associative memory.
+Memory assignment, retrieval accuracy, and
+robustness must also be considered.
+
+
+
+
+
+
+\subsection{Multidimensional Attractor Capacity and Gaussian-Width Sensitivity}
+\label{sec:associative_capacity}
+
+We extend the previous analysis to multidimensional
+energy landscapes, examining how associative memory
+capacity and retrieval depend on representation
+dimensionality, memory load, and Gaussian width.
+
+\paragraph{Experimental setup.}
+In this subsection, $N$ denotes the number of target
+memories (denoted by $G$ in the preceding experiments),
+while $M_{\max}$ denotes the maximum Gaussian basis
+budget.
+We perform two parameter sweeps, both using
+representation dimensionalities
+$d\in\{2,4,8,16,32,64,128,256,512\}$.
+In the first sweep, we fix the Gaussian width
+$\sigma=0.3$ and vary the number of target memories
+$N\in\{10,20,40,80\}$ for each dimensionality.
+In the second sweep, we fix the number of target
+memories at $N=20$ and vary the Gaussian width
+$\sigma\in\{0.1,0.3,0.5,0.7,0.9,0.95,1.0\}$
+for each dimensionality.
+
+Target memories are sampled uniformly from
+$[-1.7,1.7]^2$ for $d=2$, retaining the sampling
+domain of the preceding two-dimensional experiment,
+and from a ball of radius $1.7$ for $d>2$ to
+maintain rotational symmetry and a dimension-independent
+bound on the memory norm.
+In both cases, a minimum pairwise separation is enforced.
+Each neuron starts without Gaussian components
+($M_0=0$), with a maximum basis budget of
+$M_{\max}=361$, inherited from the
+two-dimensional experimental setup and kept
+fixed across all dimensions.
+We use $\rho=0.95$, $\kappa=0.12$, $\gamma=1.2$,
+$\eta=0.035$, $\lambda=0$, $\nu=1.5$, and
+$w_{\mathrm{init}}=0.05$.
+Each configuration receives $1{,}600N$ training
+inputs generated by uniformly sampling target
+memories and adding isotropic Gaussian noise:
+\begin{equation}
+	\mathbf{x}=\mathbf{m}_i+\boldsymbol{\epsilon},
+	\qquad
+	\boldsymbol{\epsilon}\sim
+	\mathcal{N}\left(
+	\mathbf{0},
+	\frac{\sigma_{\mathrm{noise}}^2}{d}\mathbf{I}_d
+	\right),
+\end{equation}
+where $\sigma_{\mathrm{noise}}=0.085$ and
+$\mathbf{I}_d$ is the $d$-dimensional identity matrix.
+The expected squared noise norm is
+\begin{equation}
+	\mathbb{E}\|\boldsymbol{\epsilon}\|_2^2
+	=\sum_{j=1}^{d}\mathbb{E}[\epsilon_j^2]
+	=d\frac{\sigma_{\mathrm{noise}}^2}{d}
+	=\sigma_{\mathrm{noise}}^2.
+\end{equation}
+Thus, the root-mean-square noise norm remains
+constant across dimensions:
+\begin{equation}
+	\sqrt{\mathbb{E}\|\boldsymbol{\epsilon}\|_2^2}
+	=\sigma_{\mathrm{noise}}.
+\end{equation}
+Without this normalization, a fixed per-coordinate
+noise variance would result in a root-mean-square
+noise norm growing as $\sqrt{d}$.
+
+For each dimension, memory load, and seed,
+the target memories and training inputs are
+identical across Gaussian widths within each sweep.
+
+Stable minima are detected using the procedure
+described in the preceding experiment, with
+100 additional random starting points and a
+merging tolerance of $0.08s$, where $s$ is the
+median nearest-neighbor distance between target
+memories.
+
+Retrieval is evaluated using perturbed memories
+\begin{equation}
+	u=\mu_g+\epsilon s\frac{\xi}{\|\xi\|_2},
+	\qquad \xi\sim\mathcal{N}(0,I_d),
+\end{equation}
+with $\epsilon=0.2$ and ten trials per memory.
+Retrieval is successful if the resulting state
+lies within $0.16s$ of the uniquely assigned
+attractor. Memories without uniquely assigned
+attractors are counted as retrieval failures.
+Results are reported as mean and sample standard
+deviation across five seeds.
+
+
+
+\paragraph{Dimensional scaling of attractor formation.}
+Figure~\ref{fig:hebbian_capacity}(a) shows the
+dependence of attractor formation on representation
+dimensionality at fixed $\sigma=0.3$, while
+Table~\ref{tab:multidimensional_capacity} provides
+additional diagnostics at the highest memory load
+($N=80$).
+At $d=2$, the number of detected attractors remains
+between 6 and 9 as the number of target memories
+increases from 10 to 80, indicating capacity saturation.
+
+At $d=4$, the number of detected attractors increases
+with memory load but scales sublinearly at larger $N$,
+reaching $36.2\pm1.5$ at $N=80$.
+
+For $d\geq128$, 81 stable minima are consistently
+detected despite having only 80 allocated Gaussian
+components, showing that the number of attractors
+need not equal the number of components.
+
+These results show a transition from attractor
+saturation in low-dimensional representations to
+approximately linear scaling with memory load
+in higher dimensions.
+
+\begin{table*}[t]
+	\centering
+	\caption{
+		Associative memory capacity and energy landscape
+		properties at fixed memory load $N=80$ and Gaussian
+		width $\sigma=0.3$.
+		Results are reported as mean $\pm$ sample standard
+		deviation over five seeds.
+		A dash indicates an undefined value.
+	}
+	\label{tab:multidimensional_capacity}
+	\scriptsize
+	\begin{tabular}{rrrrrr}
+		\toprule
+		$d$ & Attractors & Allocated centers &
+		Retrieval accuracy & $\epsilon_{50}$ &
+		Min. curvature \\
+		\midrule
+		2
+		& $6.0\pm1.2$
+		& $47.0\pm1.7$
+		& $0.000\pm0.000$
+		& --
+		& $218.09\pm36.20$ \\
+		4
+		& $36.2\pm1.5$
+		& $77.6\pm2.2$
+		& $0.232\pm0.023$
+		& $0.786\pm0.042$
+		& $61.47\pm12.58$ \\
+		8
+		& $79.4\pm0.5$
+		& $80.0\pm0.0$
+		& $0.980\pm0.011$
+		& $1.249\pm0.069$
+		& $148.05\pm72.37$ \\
+		16
+		& $80.0\pm0.0$
+		& $80.0\pm0.0$
+		& $1.000\pm0.000$
+		& $1.193\pm0.017$
+		& $485.94\pm10.42$ \\
+		32
+		& $80.2\pm0.4$
+		& $80.0\pm0.0$
+		& $1.000\pm0.000$
+		& $0.889\pm0.005$
+		& $393.95\pm220.31$ \\
+		64
+		& $80.8\pm0.4$
+		& $80.0\pm0.0$
+		& $1.000\pm0.000$
+		& $0.861\pm0.005$
+		& $101.38\pm226.45$ \\
+		128
+		& $81.0\pm0.0$
+		& $80.0\pm0.0$
+		& $1.000\pm0.000$
+		& $0.744\pm0.009$
+		& $0.117\pm0.001$ \\
+		256
+		& $81.0\pm0.0$
+		& $80.0\pm0.0$
+		& $1.000\pm0.000$
+		& $0.834\pm0.002$
+		& $0.120\pm0.000$ \\
+		512
+		& $81.0\pm0.0$
+		& $80.0\pm0.0$
+		& $1.000\pm0.000$
+		& $0.643\pm0.008$
+		& $0.121\pm0.000$ \\
+		\bottomrule
+	\end{tabular}
+\end{table*}
+\paragraph{Retrieval accuracy and memory capacity.}
+Figure~\ref{fig:hebbian_capacity}(b) shows how
+retrieval accuracy depends on representation
+dimensionality and memory load.
+For $d=2$, retrieval accuracy decreases from
+approximately 0.36 at $N=10$ to nearly zero at
+$N=80$. At $d=4$, retrieval accuracy reaches
+approximately 0.79 at $N=20$ but decreases to
+0.23 at $N=80$.
+
+At $d=8$, retrieval accuracy remains approximately
+0.97 or higher across all tested memory loads.
+For $d\geq16$, retrieval is nearly perfect
+throughout the tested range, including at $N=80$.
+
+Thus, at fixed $\sigma=0.3$, retrieval accuracy
+decreases with memory load in low-dimensional
+representations, whereas for $d\geq8$ it remains
+high throughout the tested range.
+
+Interestingly, despite perfect retrieval at $\epsilon=0.2$ for
+$d\geq16$ at $N=80$, conditional noise robustness
+does not increase monotonically with dimensionality
+(Table~\ref{tab:multidimensional_capacity}).
+The highest $\epsilon_{50}$ is observed at $d=8$
+($1.249\pm0.069$), compared with $0.643\pm0.008$
+at $d=512$.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]
+        {figures/multidimensional_abc.png}
+
+    \caption{
+    	\textbf{Multidimensional attractor capacity and Gaussian-width
+    		sensitivity.}
+    	(a) Number of detected stable attractors and
+    	(b) retrieval accuracy as functions of the target
+    	memory count $N$ at fixed Gaussian width $\sigma=0.3$.
+    	(c) Retrieval accuracy as a function of Gaussian width
+    	$\sigma$ at fixed $N=20$.
+    	Dimensionality varies from $d=2$ to $d=512$,
+    	with consistent colors across panels.
+    	Higher-dimensional representations exhibit approximately
+    	linear attractor scaling, higher retrieval accuracy,
+    	and greater tolerance to Gaussian overlap.
+    	Curves show means across five independent runs;
+    	shaded regions indicate one standard deviation.
+    }
+    \label{fig:hebbian_capacity}
+\end{figure*}
+\paragraph{Gaussian-width sensitivity.}
+Figure~\ref{fig:hebbian_capacity}(c) shows retrieval
+accuracy as a function of Gaussian width at $N=20$.
+At $\sigma=0.1$, retrieval is nearly perfect for most
+dimensions, except for $d=2$.
+At $\sigma=0.3$, retrieval accuracy is approximately
+0.17 for $d=2$ but remains near-perfect for $d\geq8$.
+At $\sigma=0.5$, accuracy falls to approximately
+0.05 for $d=4$, while $d=8$ retains 0.71.
+At $\sigma=0.7$, retrieval remains perfect for
+$d\geq128$. However, at $\sigma\geq0.9$, retrieval
+accuracy drops to zero across all tested dimensions.
+
+Higher-dimensional representations support approximately
+linear attractor scaling with memory count and tolerate
+broader Gaussian components. This may reflect the
+concentration of pairwise distances in higher dimensions
+\citep{vershynin2018high}.
+Increasing $\sigma$ increases both Gaussian overlap
+and the distance threshold for allocating new components.
+Both effects may contribute to retrieval failure,
+which occurs at sufficiently large $\sigma$ in all
+tested dimensions.
+Effective memory capacity thus depends on dimensionality,
+Gaussian width, and the geometry and separation of
+the target memories.
+
+\subsection{Continual Learning and Resistance to Catastrophic Forgetting}
+\label{sec:continual_learning}
+
+We investigate whether a single Gaussian-energy neuron
+can acquire new associative memories through sequential
+Hebbian learning without replay while retaining
+previously acquired memories
+\citep{mccloskey1989,parisi2019}.
+The central challenge is preserving existing attractors
+as new memories modify the shared energy landscape
+\citep{hopfield1982}.
+\paragraph{Experimental setup.}
+We consider $T=10$ sequential tasks, each introducing
+$K=5$ new patterns ($50$ memories in total), with
+$d\in\{4,8,16,32,64,128,256,512\}$.
+Patterns are sampled from a ball of radius $1.7$,
+with a minimum pairwise separation of $0.68$
+enforced across all memories.
+Each task contains $8{,}000$ Hebbian updates,
+using only its five new patterns sampled uniformly
+and perturbed by isotropic Gaussian noise with
+per-coordinate standard deviation
+\begin{equation}
+	\tau(d)=0.06\min\left(1,\sqrt{\frac{256}{d}}\right).
+\end{equation}
+The corresponding root-mean-square noise norm is
+\begin{equation}
+	\sqrt{d}\,\tau(d)=0.06\min(\sqrt{d},16).
+\end{equation}
+This maintains a constant per-coordinate noise
+standard deviation up to $d=256$ and caps the
+total root-mean-square noise norm thereafter.
+
+Each neuron starts without Gaussian components
+($M_0=0$), with a maximum basis budget of
+$M_{\max}=361$.
+We use $\rho=0.95$, $\eta=0.035$, $\kappa=0.12$,
+$\gamma=1.2$, $\lambda=0$, $\nu=1.5$, and
+$w_{\mathrm{init}}=0.05$.
+Results are reported as mean and sample standard
+deviation across five seeds.
+
+After each task, we evaluate retrieval of all
+previously introduced patterns without providing
+task identity.
+Each pattern is tested with ten noisy cues
+at a perturbation distance of $0.2\Delta_t$,
+where $\Delta_t$ is the median nearest-neighbor
+distance between the patterns introduced so far.
+We measure retrieval separately for old and new
+memories, the number of exclusive attractors,
+and the number of allocated Gaussian components.
+Between successive tasks, we also track attractor
+survival, displacement, cue retention, and changes
+in old-memory retrieval.
+Energy barriers and conditional noise robustness
+$\epsilon_{50}$ are used to further characterize
+attractor stability.
+
+Results are reported as mean and sample standard
+deviation across five seeds.
+\paragraph{Dimension-adaptive Gaussian width.}
+The energy landscape is
+\begin{equation}
+E(z)=\frac{\kappa}{2}\|z\|^2-
+\sum_{j=1}^{M}w_j
+\exp\left(-\frac{\|z-c_j\|^2}{2\sigma(d)^2}\right).
+\end{equation}
+At fixed per-coordinate noise variance, Gaussian
+activation decreases with increasing dimensionality
+when the Gaussian width is held constant.
+For isotropic perturbations
+$\xi\sim\mathcal{N}(0,\tau^2 I_d)$,
+\begin{equation}
+\mathbb{E}\|\xi\|^2=d\tau^2,
+\qquad
+\mathbb{E}\left[
+e^{-\|\xi\|^2/(2\sigma^2)}
+\right]
+=
+\left(1+\frac{\tau^2}{\sigma^2}\right)^{-d/2}.
+\label{eq:gaussian_overlap_dimension}
+\end{equation}
+Thus, at fixed $\sigma$ and $\tau$, Gaussian activation
+decays exponentially with dimension. Maintaining
+approximately constant activation requires
+$\sigma^2\propto d\tau^2$, motivating
+$\sigma\propto\sqrt{d}$ when $\tau$ is constant.
+
+We therefore examine
+\begin{equation}
+\boxed{
+\sigma(d)=\min\left(
+0.20\sqrt{\frac{d}{2}},\,0.60
+\right).
+}
+\label{eq:adaptive_sigma_continual}
+\end{equation}
+The cap $0.60$ limits excessive overlap between
+neighboring memories; its numerical value is a
+design choice rather than a theoretically optimal bound.
+
+\paragraph{Noise-aware allocation.}
+In the fixed configuration, a new Gaussian is
+allocated when the distance between the input
+and the nearest existing center exceeds $1.5\sigma$,
+where $\sigma=0.20$.
+However, noisy observations of the same memory
+may be sufficiently far apart to trigger
+the allocation of additional centers.
+For two independent perturbations
+$\xi_1,\xi_2\sim\mathcal{N}(0,\tau^2 I_d)$,
+\begin{equation}
+	\mathbb{E}\|\xi_1-\xi_2\|^2=2d\tau^2.
+\end{equation}
+To account for this effect, we use the following
+allocation threshold in the adaptive configuration:
+\begin{equation}
+	\delta_{\mathrm{alloc}}(d)=
+	\max\left(
+	1.5\sigma(d),\,
+	1.5\sqrt{2d}\,\tau(d)
+	\right).
+	\label{eq:noise_aware_allocation}
+\end{equation}
+The two configurations therefore differ in both
+Gaussian width and allocation threshold.
+
+
+\begin{figure*}[t]
+    \centering
+
+    \begin{subfigure}[t]{0.325\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+        {figures/figure_a_retrieval_vs_dimension.png}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.325\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+        {figures/figure_b_barriers_vs_dimension.png}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.325\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+        {figures/figure_c_epsilon50_vs_dimension.png}
+    \end{subfigure}
+
+    \caption{
+    Continual associative-memory performance across
+    representation dimensions $d$ after ten sequential
+    tasks ($50$ target memories, $\rho=0.95$).
+    \textbf{(a)} Final retrieval accuracy.
+    \textbf{(b)} Median path-based energy-barrier proxy
+    between learned minima.
+    \textbf{(c)} Noise robustness $\epsilon_{50}$,
+    defined as the perturbation level at which
+    conditional retrieval success falls to $50\%$,
+    normalized by median nearest-neighbor
+    pattern spacing.
+    Curves show mean $\pm$ standard deviation
+    across five random seeds.
+    The fixed-width configuration uses
+    $\sigma=0.20$ and the original allocation rule;
+    the adaptive configuration uses
+    $\sigma(d)=\min(0.20\sqrt{d/2},0.60)$
+    and noise-aware allocation.
+    Missing $\epsilon_{50}$ values are omitted
+    rather than interpreted as zero.
+    }
+    \label{fig:sigma_continual}
+\end{figure*}
+\paragraph{Results.}
+Table~\ref{tab:continual_memory} and
+Fig.~\ref{fig:sigma_continual} show a pronounced
+dimensional dependence. At $d=4$, the fixed
+configuration achieves $99.8\pm0.2\%$ retrieval
+with $50$ exclusive memories, outperforming the
+adaptive configuration ($89.6\pm3.4\%$).
+At $d=8$, both configurations retain approximately
+$90\%$ retrieval.
+
+For $d=16$, fixed-width retrieval falls to
+$10.0\%$, compared with $81.6\pm15.4\%$ for
+the adaptive configuration. From $d=32$ through
+$d=512$, the adaptive configuration achieves
+$100\%$ final retrieval and $50/50$ exclusive
+memories across all five seeds, using only
+$50$ Gaussian centers. In contrast, fixed-width
+retrieval remains at $10\%$ for $d=32,64$ and
+falls to zero for $d\ge128$, despite allocating
+the maximum $361$ centers.
+
+The adaptive configuration also maintains
+$99.1$--$100\%$ adjacent-task attractor survival
+for $d\ge32$, with small measured displacement.
+At high dimensions, the fixed configuration's
+reported survival despite zero retrieval illustrates
+that persistence of a numerical minimum alone
+does not establish functional memory retention.
+
+These findings demonstrate effective replay-free
+memory accumulation for the combined adaptive
+configuration on the evaluated synthetic patterns.
+They do not establish the separate contribution
+of bandwidth scaling or noise-aware allocation,
+nor guarantee comparable performance on
+non-synthetic continual-learning benchmarks.
+
+\paragraph{Hessian spectrum and attractor stability.}
+To characterize the local geometry of memories acquired through
+continual learning, we analyze the Hessian of the autonomous
+energy landscape after the final task. In energy-based
+associative memories, stored patterns are represented by
+attractors of the underlying dynamics \citep{hopfield1982}.
+The Hessian spectrum characterizes local curvature and
+distinguishes stable minima from saddle points
+\citep{dauphin2014,doye2002}.
+
+We use the same replay-free protocol of ten sequential tasks,
+five memories per task, eight representation dimensions
+($d\in\{4,8,16,32,64,128,256,512\}$), and five random seeds,
+comparing fixed-width and dimension-adaptive Gaussian
+configurations. At each detected stable minimum $z^*$,
+we compute the analytical Hessian
+\begin{equation}
+H(z^*)=
+\left(\kappa+\frac{\sum_j w_jg_j(z^*)}{\sigma^2}\right)I
+-\frac{1}{\sigma^4}
+\sum_j w_jg_j(z^*)
+(z^*-c_j)(z^*-c_j)^\top,
+\end{equation}
+where $g_j(z)=\exp(-\|z-c_j\|^2/(2\sigma^2))$.
+
+We report the smallest and largest eigenvalues,
+$\lambda_{\min}$ and $\lambda_{\max}$, and the spectral
+condition number $\lambda_{\max}/\lambda_{\min}$.
+We distinguish exclusive memory attractors from other
+detected minima and aggregate results across seeds.
+Since minimum detection requires
+$\lambda_{\min}>10^{-6}$, positive definiteness
+is enforced by construction; the analysis therefore
+quantifies local curvature and anisotropy rather than
+independently verifying stability.
+
+\begin{table*}[t]
+	\centering
+	\caption{
+		Local Hessian geometry of detected stable minima after
+		ten sequential learning tasks.
+		Values are mean $\pm$ standard deviation over five seeds,
+		with eigenvalue statistics first averaged over minima
+		within each run.
+		$\kappa_H=\lambda_{\max}/\lambda_{\min}$ denotes
+		the spectral condition number.
+		The table characterizes local curvature, not retrieval
+		accuracy or functional memory capacity.
+	}
+	\label{tab:hessian_continual}
+	\begingroup
+	\scriptsize
+	\setlength{\tabcolsep}{5pt}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}c|cc|cc|cc@{}}
+			\toprule
+			& \multicolumn{2}{c|}{$\lambda_{\min}$}
+			& \multicolumn{2}{c|}{$\lambda_{\max}$}
+			& \multicolumn{2}{c}{$\kappa_H$} \\
+			\cmidrule(lr){2-3}
+			\cmidrule(lr){4-5}
+			\cmidrule(lr){6-7}
+			$d$ & Fixed & Adaptive
+			& Fixed & Adaptive
+			& Fixed & Adaptive \\
+			\midrule
+			
+			4
+			& $658.16\pm17.88$ & $383.39\pm16.99$
+			& $912.75\pm6.25$ & $527.08\pm1.72$
+			& $1.505\pm0.045$ & $1.632\pm0.163$ \\
+			
+			8
+			& $536.74\pm16.12$ & $188.33\pm8.14$
+			& $823.22\pm20.51$ & $261.95\pm3.37$
+			& $1.547\pm0.049$ & $1.858\pm0.430$ \\
+			
+			16
+			& $909.49\pm17.29$ & $66.07\pm6.37$
+			& $1081.76\pm21.62$ & $137.91\pm2.74$
+			& $1.158\pm0.004$ & $2.577\pm0.255$ \\
+			
+			32
+			& $181.60\pm5.01$ & $58.15\pm1.47$
+			& $226.80\pm6.04$ & $88.89\pm0.76$
+			& $1.212\pm0.010$ & $1.612\pm0.050$ \\
+			
+			64
+			& $6.08\pm0.22$ & $38.84\pm0.73$
+			& $8.94\pm0.25$ & $46.57\pm0.17$
+			& $1.398\pm0.020$ & $1.229\pm0.030$ \\
+			
+			128
+			& $1.333\pm0.004$ & $12.990\pm0.210$
+			& $1.923\pm0.004$ & $14.097\pm0.220$
+			& $1.445\pm0.004$ & $1.101\pm0.010$ \\
+			
+			256
+			& $1.169\pm0.010$ & $1.215\pm0.050$
+			& $1.855\pm0.004$ & $1.379\pm0.050$
+			& $1.591\pm0.010$ & $1.164\pm0.010$ \\
+			
+			512
+			& $1.167\pm0.004$ & $1.141\pm0.020$
+			& $1.854\pm0.004$ & $1.296\pm0.020$
+			& $1.591\pm0.004$ & $1.150\pm0.004$ \\
+			
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\endgroup
+\end{table*}
+Table~\ref{tab:hessian_continual} reveals substantial
+differences in the local curvature of the energy
+landscapes produced by the two configurations.
+At low dimensions, the fixed-width configuration
+generally exhibits larger Hessian eigenvalues,
+indicating sharper detected minima.
+However, this greater curvature does not imply
+superior associative memory performance.
+
+At intermediate dimensions, the adaptive
+configuration maintains substantial positive
+curvature at its detected minima. At $d=64$,
+the mean smallest eigenvalue is
+$38.84\pm0.73$, compared with
+$6.08\pm0.22$ for the fixed configuration.
+The difference becomes particularly pronounced
+at $d=128$, where the corresponding values are
+$12.99\pm0.21$ and $1.33$, respectively.
+
+The spectral condition numbers provide a
+complementary characterization of local
+anisotropy. For the adaptive configuration,
+$\kappa_H$ decreases from $2.58$ at $d=16$
+to $1.10$ at $d=128$, indicating increasingly
+isotropic local curvature among detected minima.
+At $d=256$ and $d=512$, both configurations
+exhibit relatively small condition numbers,
+despite their markedly different functional
+memory retention.
+
+Importantly, at $d\geq128$, the fixed-width
+configuration produces $362$ detected minima
+per run but no exclusive memory attractors.
+Thus, positive-definite local curvature and
+favorable conditioning do not by themselves
+establish functional associative memory.
+Together with the preceding retrieval and
+attractor-survival results, these observations
+show that the adaptive configuration maintains
+a memory-accessible energy landscape, whereas
+the fixed-width configuration can retain
+numerically stable but functionally ineffective
+minima.
+
+\paragraph{Basin-of-attraction robustness.}
+We complement the Hessian analysis by measuring
+retrieval robustness under directional perturbations
+after ten sequential tasks. For each stored pattern
+$x_i\in\mathbb{R}^d$, we generate
+\begin{equation}
+\tilde{x}_i=x_i+\epsilon\Delta u,
+\qquad u\sim\mathcal{U}(\mathbb{S}^{d-1}),
+\end{equation}
+where $\Delta$ is the median nearest-neighbor
+distance and
+$\epsilon\in\{0,.05,.10,.15,.20,.30,.40,.50,.75,1\}$.
+We evaluate 20 directions per pattern and radius,
+using paired directions across configurations.
+Clean retrieval endpoints are clustered with
+tolerance $0.08\Delta$; an attractor is exclusive
+if it represents exactly one target memory.
+Perturbed retrieval succeeds when relaxation
+returns to the corresponding clean attractor.
+
+We report unconditional recovery over all 50
+memories and conditional recovery among exclusive
+memories, summarized by normalized AUC and the
+first 50\% crossing $\epsilon_{50}$.
+We additionally compare memories from tasks 1--9
+against task 10. Experiments cover eight dimensions,
+five seeds, and both Gaussian configurations.
+These metrics quantify directional recovery,
+not exact basin volume.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\caption{
+Directional retrieval robustness after ten tasks.
+Normalized AUC and conditional $\epsilon_{50}$
+(mean $\pm$ SD, five seeds).
+A dash denotes no 50\% crossing within
+$\epsilon\in[0,1]$.
+}
+\label{tab:basin_robustness}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$d$ & Fixed AUC & Adaptive AUC
+& Adaptive $\epsilon_{50}$ \\
+\midrule
+4   & $.744\pm.023$ & $.627\pm.032$ & $.683\pm.022$ \\
+8   & $.753\pm.067$ & $.809\pm.045$ & -- \\
+16  & $.063\pm.002$ & $.767\pm.145$ & -- \\
+32  & $.045\pm.000$ & $.983\pm.002$ & -- \\
+64  & $.029\pm.001$ & $.997\pm.000$ & -- \\
+128 & $.000\pm.000$ & $.913\pm.003$ & $.929\pm.006$ \\
+256 & $.000\pm.000$ & $.614\pm.015$ & $.503\pm.079$ \\
+512 & $.000\pm.000$ & $.565\pm.020$ & $.450\pm.005$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:basin_robustness} shows that the
+adaptive configuration substantially improves
+robustness at $d\geq16$, achieving near-perfect
+AUC at $d=32$--64 ($0.983$--$0.997$),
+compared with $0.029$--$0.045$ for fixed width.
+At $d\geq128$, fixed-width retrieval fails,
+whereas adaptive AUC remains $0.913$ at $d=128$
+before declining to $0.565$ at $d=512$,
+despite retaining all 50 memories under clean
+initialization. Correspondingly,
+$\epsilon_{50}$ decreases from $0.929$ to $0.450$.
+
+Old and recent memories exhibit broadly comparable
+conditional robustness. Together with the Hessian
+results, these findings demonstrate that
+attractor preservation does not guarantee
+perturbation robustness, which remains
+dimension-dependent.
+
+\subsection{Robustness to Heterogeneous Input Noise}
+\label{sec:heterogeneous_robustness}
+
+We investigate whether Gaussian-energy neurons
+retain associative memories under non-Gaussian
+and heterogeneous input perturbations.
+Using the original energy function, Hebbian
+plasticity rule, and adaptive basis allocation,
+we compare two training conditions:
+(i) Gaussian-only noise and
+(ii) heterogeneous noise drawn from five
+distributions: Gaussian, Laplace, Student-$t_5$,
+centered exponential, and uniform.
+All distributions have zero mean and unit
+coordinate variance before noise scaling.
+
+Each neuron stores 50 patterns, with ten patterns
+assigned to each noise family in the heterogeneous
+condition. We evaluate dimensions
+$d\in\{4,8,16,32,64,128,256,512\}$
+over five random seeds, using 1,600 training
+presentations per pattern and Hebbian mixing
+$\rho=0.95$.
+
+Both trained configurations are evaluated under
+the same five perturbation families.
+We measure exclusive attractor retention,
+retrieval accuracy, conditional recovery among
+exclusive memories, and classification accuracy.
+This design tests whether heterogeneous-noise
+training improves robustness across perturbation
+distributions without modifying the underlying
+energy-neuron mechanism.
+
+
+
+% Required packages:
+% \usepackage{booktabs,multirow,graphicx}
+
+\begin{table*}[t]
+\centering
+\caption{
+Replay-free continual associative-memory performance after
+10 sequential tasks of five memories each ($50$ total),
+with $\rho=0.95$.
+The fixed configuration uses $\sigma=0.20$ and the original
+Gaussian allocation rule; the adaptive configuration uses
+$\sigma(d)=\min(0.20\sqrt{d/2},0.60)$ and noise-aware allocation.
+$M$ denotes the number of allocated Gaussian centers.
+Exclusive denotes memories assigned to distinct stable
+attractors. Old and New refer to retrieval of the first
+45 and final five memories, respectively.
+$\Delta R_{\mathrm{old}}$ denotes the reported change in
+old-memory retrieval.
+Survival and cue retention are adjacent-task diagnostics,
+not lifetime retention measurements.
+Drift measures displacement of tracked attractors between
+successive tasks.
+All values are mean $\pm$ standard deviation over five seeds.
+}
+\label{tab:continual_memory}
+
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+
+\resizebox{\textwidth}{!}{
+\begin{tabular}{@{}clccccccccc@{}}
+\toprule
+
+\multirow{2}{*}{$d$} &
+\multirow{2}{*}{Schedule} &
+\multirow{2}{*}{$M$} &
+\multirow{2}{*}{Exclusive} &
+\multicolumn{3}{c}{Retrieval (\%)} &
+\multirow{2}{*}{$\Delta R_{\mathrm{old}}$ (pp)} &
+\multicolumn{2}{c}{Old attractors (\%)} &
+\multirow{2}{*}{Drift} \\
+
+\cmidrule(lr){5-7}
+\cmidrule(lr){9-10}
+
+& & & /50 &
+Old & New & Total &
+& Survived & Cues retained & \\
+
+\midrule
+
+\multirow{2}{*}{4}
+& Fixed
+& $123.8 \pm 8.8$
+& $50.0 \pm 0.0$
+& $99.8 \pm 0.2$
+& $99.6 \pm 0.9$
+& $99.8 \pm 0.2$
+& $0.1 \pm 0.2$
+& $96.9 \pm 3.7$
+& $96.9 \pm 3.7$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $52.0 \pm 0.7$
+& $45.6 \pm 1.7$
+& $90.4 \pm 3.3$
+& $82.4 \pm 17.3$
+& $89.6 \pm 3.4$
+& $-5.6 \pm 2.3$
+& $93.8 \pm 3.3$
+& $87.1 \pm 1.9$
+& $0.005 \pm 0.003$ \\
+
+\midrule
+
+\multirow{2}{*}{8}
+& Fixed
+& $361.0 \pm 0.0$
+& $44.4 \pm 3.2$
+& $96.0 \pm 2.9$
+& $24.0 \pm 43.4$
+& $88.8 \pm 6.4$
+& $-3.6 \pm 3.0$
+& $100.0 \pm 0.0$
+& $96.0 \pm 2.9$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $50.0 \pm 0.0$
+& $45.0 \pm 2.2$
+& $88.8 \pm 5.0$
+& $100.0 \pm 0.0$
+& $90.0 \pm 4.5$
+& $-3.6 \pm 5.2$
+& $96.0 \pm 2.4$
+& $86.2 \pm 4.3$
+& $0.006 \pm 0.001$ \\
+
+\midrule
+
+\multirow{2}{*}{16}
+& Fixed
+& $361.0 \pm 0.0$
+& $5.0 \pm 0.0$
+& $11.1 \pm 0.0$
+& $0.0 \pm 0.0$
+& $10.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $11.1 \pm 0.0$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $50.0 \pm 0.0$
+& $40.8 \pm 7.7$
+& $81.3 \pm 16.2$
+& $84.0 \pm 16.7$
+& $81.6 \pm 15.4$
+& $-13.3 \pm 11.4$
+& $91.1 \pm 5.7$
+& $78.7 \pm 15.6$
+& $0.032 \pm 0.003$ \\
+
+\midrule
+
+\multirow{2}{*}{32}
+& Fixed
+& $361.0 \pm 0.0$
+& $5.0 \pm 0.0$
+& $11.1 \pm 0.0$
+& $0.0 \pm 0.0$
+& $10.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $11.1 \pm 0.0$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $50.0 \pm 0.0$
+& $50.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $99.1 \pm 1.2$
+& $99.1 \pm 1.2$
+& $0.013 \pm 0.002$ \\
+
+\midrule
+
+\multirow{2}{*}{64}
+& Fixed
+& $361.0 \pm 0.0$
+& $5.0 \pm 0.0$
+& $11.1 \pm 0.0$
+& $0.0 \pm 0.0$
+& $10.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $11.1 \pm 0.0$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $50.0 \pm 0.0$
+& $50.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.005 \pm 0.001$ \\
+
+\midrule
+
+\multirow{2}{*}{128}
+& Fixed
+& $361.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $50.0 \pm 0.0$
+& $50.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.002 \pm 0.000$ \\
+
+\midrule
+
+\multirow{2}{*}{256}
+& Fixed
+& $361.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $50.0 \pm 0.0$
+& $50.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.001 \pm 0.000$ \\
+
+\midrule
+
+\multirow{2}{*}{512}
+& Fixed
+& $361.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $0.000 \pm 0.000$ \\
+
+& Adaptive
+& $50.0 \pm 0.0$
+& $50.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $100.0 \pm 0.0$
+& $0.001 \pm 0.000$ \\
+
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+\subsection{Continual Associative Memory in Natural Representation Spaces}
+\label{sec:natural_representation_memory}
+
+We extend the preceding synthetic experiments to natural
+image representations, investigating whether a single
+multidimensional energy neuron can progressively acquire
+and retain stable attractors in a representation space
+whose geometry is determined by a pretrained encoder.
+
+\paragraph{Experimental setup.}
+We randomly sample $N$ images from the 100 classes of
+CIFAR-100 \citep{krizhevsky2009learning} and extract
+2048-dimensional representations using a frozen
+ResNet-50 \citep{he2016deep}:
+\begin{equation}
+    x_i = \frac{f_{\mathrm{enc}}(I_i)}
+    {\|f_{\mathrm{enc}}(I_i)\|_2},
+    \qquad x_i \in \mathbb{R}^{2048}.
+\end{equation}
+Neither class balancing nor minimum pairwise separation
+between target patterns is imposed.
+
+The representations are introduced sequentially in
+groups of $K=5$ memories, with 200 noisy presentations
+per pattern in randomly shuffled order. Previously
+introduced patterns are not replayed. Individual
+observations are generated as
+\begin{equation}
+    u_i = x_i + \xi,
+    \qquad
+    \xi \sim \mathcal{N}
+    \left(0,\frac{\epsilon^2}{d}I_d\right),
+\end{equation}
+where $d=2048$ and $\epsilon=0.06$, such that
+$\mathbb{E}\|\xi\|_2^2=\epsilon^2$.
+
+\paragraph{Energy landscape and memory allocation.}
+We retain the energy function and local Hebbian
+plasticity rule defined in
+Eqs.~\eqref{eq:app_md_energy}
+and~\eqref{eq:app_md_hebbian}.
+Both configurations are initialized with five Gaussian
+centers corresponding to the first group of memories,
+with weights $w_j=\sigma^2$.
+
+We compare two configurations:
+\begin{itemize}
+    \item \textbf{Fixed:} Gaussian centers and weights
+    remain unchanged throughout learning.
+
+    \item \textbf{Hebbian:} New Gaussian centers are
+    allocated in response to novel inputs, and weights
+    are updated through local Hebbian plasticity.
+\end{itemize}
+
+Following novelty-driven allocation principles
+\citep{platt1991resource,nowicki2010flexible},
+a new center is allocated in the Hebbian configuration
+whenever
+\begin{equation}
+    \min_j \|u_i-c_j\|_2 > 2\epsilon,
+\end{equation}
+subject to a maximum of $M_{\max}=256$ components.
+
+Unless otherwise specified, we use $\sigma=0.15$,
+$\rho=0.95$, $\eta=0.035$, $\gamma=1.2$, $\kappa=0$,
+zero weight decay, and a maximum weight of $100\sigma^2$.
+
+State relaxation is performed using the fixed-point
+iteration
+\begin{equation}
+    z^{(t+1)} =
+    \frac{
+        \displaystyle\sum_{j=1}^{M}
+        w_j\phi_j(z^{(t)})c_j+\gamma\sigma^2 u
+    }{
+        \displaystyle\sum_{j=1}^{M}
+        w_j\phi_j(z^{(t)})+(\kappa+\gamma)\sigma^2
+    },
+    \label{eq:natural_memory_relaxation}
+\end{equation}
+where $\phi_j$ denotes the Gaussian basis function.
+The iteration follows from the stationary condition
+of Eq.~\eqref{eq:app_md_conditioned}.
+Each relaxation phase terminates upon convergence
+or after 100 iterations. Autonomous relaxation
+is obtained by setting $\gamma=0$.
+
+Memory acquisition proceeds without class labels,
+backpropagation, or a trainable classification head.
+
+\paragraph{Experiments.}
+We consider three experimental settings:
+\begin{itemize}
+    \item \textbf{Sequential memory acquisition.}
+    We compare the fixed and Hebbian configurations
+    for $N=50$ memories introduced over ten learning
+    stages, examining the formation and retention
+    of stable attractors.
+
+    \item \textbf{Gaussian bandwidth.}
+    For $N=50$ and $\epsilon=0.06$, we evaluate
+    the Hebbian configuration with
+    $\sigma\in\{0.20,0.24,0.28,0.32,0.36,0.40\}$
+    to investigate how Gaussian overlap affects
+    attractor formation and functional memory capacity.
+
+    \item \textbf{Perturbation magnitude.}
+    For $N=50$ and $\sigma=0.15$, we compare the
+    fixed and Hebbian configurations with
+    $\epsilon\in\{0.06,0.10,0.15,0.20,0.30,0.40,
+    0.50,0.60,0.80,1.00,1.25,1.50\}$.
+    The perturbation magnitude determines both
+    training and retrieval noise, as well as the
+    novelty threshold for component allocation.
+    This experiment therefore evaluates the joint
+    sensitivity of memory acquisition and retrieval
+    to input perturbations.
+\end{itemize}
+
+All experiments are repeated over five random
+seeds ($0,\ldots,4$), with results reported as mean
+and sample standard deviation. For the bandwidth
+and perturbation sweeps, we report the results
+after the final learning stage.
+
+\paragraph{Evaluation protocol.}
+After each learning stage, all introduced patterns
+are evaluated using 20 independently perturbed retrieval
+cues per pattern, followed by conditioned and autonomous
+relaxation.
+
+Candidate attractors are identified by initializing
+autonomous relaxation at the Gaussian centers and
+target patterns. Distinct stationary points are
+retained as stable minima if they satisfy the gradient
+tolerance and positive-definite Hessian criterion.
+
+Retrieval is successful when the relaxed state reaches
+a detected stable minimum associated with the correct
+target pattern. We report the number of allocated
+components, stable minima, exclusively represented
+memories, and stable retrieval accuracy, including
+accuracy restricted to memories introduced before
+the current learning stage.
+
+These experiments investigate instance-level associative
+memory rather than semantic classification, evaluating
+the combined effect of adaptive allocation and local
+Hebbian plasticity.
+
+\paragraph{Sequential memory acquisition.}
+Figure~\ref{fig:natural_representation_memory}(a)
+shows stable retrieval accuracy during sequential
+memory acquisition in CIFAR-100 representation space
+for $\sigma=0.15$ and $\epsilon=0.06$.
+
+The Hebbian configuration maintains a one-to-one
+correspondence between introduced memories, allocated
+components, and detected stable attractors throughout
+all ten learning stages. Stable retrieval accuracy
+remains at 100\%, including retrieval of memories
+introduced in previous stages, despite the absence
+of replay.
+
+In contrast, the fixed configuration retains its
+initial five components and five stable attractors,
+with retrieval accuracy decreasing as $5/N$ and
+reaching 10\% after the introduction of 50 memories.
+
+For each configuration, attractor counts and retrieval
+accuracies are identical across all five random seeds,
+resulting in zero standard deviation. These results
+demonstrate that adaptive component allocation combined
+with local Hebbian plasticity supports progressive
+memory acquisition without observable retrieval
+interference under the considered conditions.
+\paragraph{Gaussian bandwidth sensitivity.}
+Figure~\ref{fig:natural_representation_memory}(b)
+and Table~\ref{tab:natural_memory_sensitivity}
+reveal a pronounced dependence of functional memory
+capacity on Gaussian bandwidth.
+
+For $\sigma=0.20$ and $\sigma=0.24$, the Hebbian
+configuration maintains 50 distinct stable attractors
+and achieves 100\% retrieval accuracy.
+At $\sigma=0.28$, the number of detected stable
+attractors decreases to $47.6\pm2.5$, accompanied
+by a reduction in retrieval accuracy to
+$95.2\pm5.0\%$.
+
+A substantially sharper deterioration occurs between
+$\sigma=0.28$ and $\sigma=0.32$. At $\sigma=0.32$,
+only $4.2\pm1.5$ stable attractors remain, with
+retrieval accuracy decreasing to $8.4\pm3.0\%$.
+For $\sigma=0.36$ and $\sigma=0.40$, the energy
+landscape exhibits a single detected stable attractor,
+resulting in 2\% retrieval accuracy.
+\paragraph{Perturbation sensitivity.}
+Figure~\ref{fig:natural_representation_memory}(c)
+and Table~\ref{tab:natural_memory_sensitivity}
+show the dependence of memory acquisition and
+retrieval on perturbation magnitude.
+
+The Hebbian configuration maintains 50 allocated
+components, 50 detected stable attractors, and
+100\% retrieval accuracy for all tested perturbation
+magnitudes up to $\epsilon=0.30$.
+Retrieval remains nearly perfect at $\epsilon=0.40$
+and $\epsilon=0.50$, reaching $99.6\pm0.9\%$
+and $98.4\pm2.6\%$, respectively.
+
+At $\epsilon=0.60$, retrieval accuracy decreases
+to $61.2\pm6.9\%$, accompanied by a reduction in
+both the number of allocated components and detected
+stable attractors to $30.6\pm3.4$.
+
+For all tested perturbation magnitudes
+$\epsilon\geq0.80$, the Hebbian configuration
+retains only its five initial components and stable
+attractors, resulting in 10\% retrieval accuracy.
+The fixed configuration maintains five stable
+attractors and 10\% retrieval accuracy throughout
+the entire perturbation sweep.
+
+Unlike the bandwidth experiment, the reduction in
+functional memory capacity is accompanied by a
+corresponding reduction in the number of allocated
+components. Across all tested perturbation magnitudes,
+the number of detected stable attractors matches
+the number of allocated components.
+
+This behavior is consistent with the noise-dependent
+novelty criterion: increasing $\epsilon$ raises the
+minimum distance required for component allocation,
+thereby progressively suppressing the acquisition
+of new memories.
+
+The persistence of the five initial attractors,
+even at the largest tested perturbation magnitude,
+further indicates that the failure to acquire new
+memories does not necessarily imply the loss of
+previously established attractors.
+
+\paragraph{Discussion.}
+Together, these experiments demonstrate that a single
+multidimensional energy neuron can progressively
+acquire and retain instance-level associative memories
+in a natural high-dimensional representation space,
+without replay or backpropagation during memory
+acquisition.
+
+The parameter sweeps distinguish two mechanisms
+limiting functional memory capacity. Increasing
+Gaussian bandwidth reduces the number of distinct
+stable attractors despite preserving the allocated
+components, whereas increasing perturbation magnitude
+suppresses component allocation through the
+noise-dependent novelty criterion.
+
+Consequently, functional memory capacity depends
+on both the acquisition of Gaussian components
+and the ability of the resulting energy landscape
+to maintain distinct stable attractors. This
+distinction highlights the importance of separating
+structural memory capacity from dynamical memory
+capacity in adaptive energy-based systems.
+
+\begin{figure*}[t]
+    \centering
+    \begin{subfigure}[t]{0.325\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+        {figures/sequential_retrieval.png}
+        \caption{Sequential memory acquisition.}
+        \label{fig:natural_memory_sequential}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.325\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+        {figures/bandwidth_retrieval.png}
+        \caption{Bandwidth sensitivity.}
+        \label{fig:natural_memory_bandwidth}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.325\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+        {figures/noise_retrieval.png}
+        \caption{Perturbation sensitivity.}
+        \label{fig:natural_memory_noise}
+    \end{subfigure}
+    \caption{
+        Continual associative memory in natural CIFAR-100
+        representation space.
+        (a) Sequential acquisition of memories without replay
+        at $\sigma=0.15$ and $\epsilon=0.06$.
+        The adaptive energy landscape maintains perfect
+        stable retrieval throughout all acquisition stages.
+        (b) Sensitivity to Gaussian bandwidth $\sigma$
+        at $N=50$ and $\epsilon=0.06$, revealing a sharp
+        reduction in retrieval accuracy associated with
+        the loss of distinct stable attractors.
+        (c) Sensitivity to perturbation magnitude $\epsilon$
+        at $N=50$ and $\sigma=0.15$, revealing a transition
+        from successful memory acquisition to suppressed
+        component allocation.
+        Perturbation magnitude controls both training and
+        retrieval noise and the novelty threshold.
+        Solid lines represent means, and shaded regions
+        indicate one standard deviation across five
+        independent seeds.
+    }
+    \label{fig:natural_representation_memory}
+\end{figure*}
+\begin{table}[t]
+    \centering
+    \caption{
+        Effects of Gaussian bandwidth $\sigma$ and perturbation
+        magnitude $\epsilon$ on associative memory in natural
+        CIFAR-100 representation space ($N=50$).
+        The bandwidth sweep uses $\epsilon=0.06$, while the
+        perturbation sweep uses $\sigma=0.15$.
+        Six representative perturbation magnitudes are shown.
+        The fixed model consistently maintains five centers,
+        five stable attractors, and five exclusively represented
+        memories throughout the perturbation sweep.
+        Results are reported as mean $\pm$ standard deviation
+        across five independent seeds.
+    }
+    \label{tab:natural_memory_sensitivity}
+    \begin{tabular}{cccc}
+        \toprule
+        Parameter & Centers & Attractors & Exclusive \\
+        \midrule
+        \multicolumn{4}{c}{\textit{Gaussian bandwidth}} \\
+        \midrule
+        $\sigma=0.20$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ \\
+        $\sigma=0.24$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ \\
+        $\sigma=0.28$ & $50.0 \pm 0.0$ & $47.6 \pm 2.5$ & $47.6 \pm 2.5$ \\
+        $\sigma=0.32$ & $50.0 \pm 0.0$ & $4.2 \pm 1.5$  & $4.2 \pm 1.5$  \\
+        $\sigma=0.36$ & $50.0 \pm 0.0$ & $1.0 \pm 0.0$  & $1.0 \pm 0.0$  \\
+        $\sigma=0.40$ & $50.0 \pm 0.0$ & $1.0 \pm 0.0$  & $1.0 \pm 0.0$  \\
+        \midrule
+        \multicolumn{4}{c}{\textit{Perturbation magnitude}} \\
+        \midrule
+        $\epsilon=0.06$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ \\
+        $\epsilon=0.30$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ & $50.0 \pm 0.0$ \\
+        $\epsilon=0.40$ & $49.8 \pm 0.4$ & $49.8 \pm 0.4$ & $49.8 \pm 0.4$ \\
+        $\epsilon=0.50$ & $49.2 \pm 1.3$ & $49.2 \pm 1.3$ & $49.2 \pm 1.3$ \\
+        $\epsilon=0.60$ & $30.6 \pm 3.4$ & $30.6 \pm 3.4$ & $30.6 \pm 3.4$ \\
+        $\epsilon=0.80$ & $5.0 \pm 0.0$  & $5.0 \pm 0.0$  & $5.0 \pm 0.0$  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\clearpage
+\section{Multi-neuron architecture}
+\subsection{Two Spirals: Integration of Local Plasticity
+and Global Optimization}
+\label{sec:two_spirals}
+
+\paragraph{Experimental setup.}
+We consider the classical Two Spirals classification
+problem \citep{lang1988learning} as a controlled
+setting for investigating the integration of Energy
+Neurons into networks trained by backpropagation.
+The dataset consists of two interleaved planar spirals
+with additive Gaussian noise, forming a binary
+classification problem with a nonlinear decision boundary
+(Figure~\ref{fig:spirals_setup}a).
+For each random seed, we independently generate training
+and test sets containing 1,000 samples each, with
+500 samples per class and a noise standard deviation
+of $0.08$.
+
+We employ a fully connected architecture with two hidden
+layers of equal width $N$ and a linear classification
+head (Figure~\ref{fig:spirals_setup}b).
+Each Energy Neuron maintains an independent
+multidimensional energy landscape, whose dimensionality
+corresponds to the number of its inputs.
+Consequently, neurons in the first hidden layer operate
+in a two-dimensional internal space, whereas neurons
+in the second hidden layer operate in an
+$N$-dimensional internal space.
+
+Given an input representation $\mathbf{u}$, the internal
+state of neuron $i$ is initialized as
+$\mathbf{z}_i^{(0)}=\mathbf{u}$ and evolves through
+$T$ steps of input-conditioned energy relaxation.
+The relaxed state is combined with the original input
+according to
+\begin{equation}
+    \widetilde{\mathbf{z}}_i =
+    (1-\alpha)\mathbf{u}
+    + \alpha\mathbf{z}_i^{(T)},
+    \qquad \alpha \in [0,1],
+    \label{eq:spirals_residual}
+\end{equation}
+where $\alpha$ controls the contribution of the
+relaxed state to neuronal computation.
+The resulting representation is projected onto a
+scalar output using trainable weights.
+Layer normalization and a hyperbolic tangent
+nonlinearity are applied to the projected activations.
+
+\begin{figure}[H]
+    \centering
+
+    \begin{subfigure}[c]{0.35\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+            {figures/two_spirals_dataset.png}
+        \caption{Two Spirals dataset.}
+        \label{fig:spirals_dataset}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[c]{0.62\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,draft=false]
+            {figures/two_spirals_architecture.png}
+        \caption{Energy Neuron architecture.}
+        \label{fig:spirals_architecture}
+    \end{subfigure}
+
+    \caption{
+        Experimental setup for the Two Spirals
+        classification problem.
+        (a) Two interleaved spirals with additive
+        Gaussian noise.
+        (b) A fully connected network with two hidden
+        layers of four Energy Neurons each.
+        Shaded contours schematically illustrate
+        individual neuronal energy landscapes.
+        Orange arrows indicate local Hebbian plasticity,
+        while the dashed blue arrow represents global
+        backpropagation through the relaxation dynamics.
+    }
+    \label{fig:spirals_setup}
+\end{figure}
+\paragraph{Integration of backpropagation and
+Hebbian plasticity.}
+Training combines global gradient-based optimization
+of the network parameters $\theta$ with periodic local
+adaptation of the neuronal energy landscape parameters
+$\Phi$.
+Backpropagation operates through the unrolled
+relaxation dynamics, optimizing the projection
+weights, normalization parameters, and classification
+head with respect to the cross-entropy objective.
+The energy landscape parameters are excluded from
+gradient-based optimization.
+
+During supervised optimization, the parameter
+updates are given by
+\begin{equation}
+    \begin{aligned}
+        \theta_{t+1} &=
+        \operatorname{Adam}\left(
+            \theta_t,
+            \nabla_\theta
+            \mathcal{L}_{\mathrm{CE}}(\theta_t,\Phi_t)
+        \right), \\
+        \Phi_{t+1} &= \Phi_t.
+    \end{aligned}
+\end{equation}
+During local adaptation, the complementary update
+is performed:
+\begin{equation}
+    \begin{aligned}
+        \Phi_{t+1} &=
+        \mathcal{H}(\Phi_t;\theta_t,
+        \mathcal{D}_{\mathrm{train}}), \\
+        \theta_{t+1} &= \theta_t,
+    \end{aligned}
+\end{equation}
+where $\mathcal{H}$ denotes local Hebbian weight
+updates and novelty-driven allocation of additional
+potential wells over one pass through the training
+dataset. During the initial 300 epochs, the energy landscapes
+remain fixed, allowing the network to establish its
+supervised computational function.
+Subsequently, local adaptation is performed every
+25 epochs, resulting in eight interventions over
+the remaining 200 epochs.
+Backpropagation is resumed after each intervention. This alternating training protocol separates local
+landscape adaptation from global parameter
+optimization, allowing their interaction to be
+investigated under controlled conditions.
+
+\paragraph{Model variants.}
+We compare three architectures with identical numbers
+of gradient-optimized parameters:
+\begin{enumerate}
+    \item \textbf{MLP:} a conventional multilayer
+    perceptron without internal energy relaxation.
+
+    \item \textbf{Fixed Energy:} a network of Energy
+    Neurons whose internal energy landscapes remain
+    fixed throughout training.
+
+    \item \textbf{Hebbian Energy:} a network of Energy
+    Neurons whose internal energy landscapes undergo
+    periodic local adaptation.
+\end{enumerate}
+
+The Fixed Energy and Hebbian Energy variants share
+identical model and optimizer states at epoch 300,
+providing a paired comparison of subsequent training
+with and without local plasticity.
+
+All models are trained for 500 epochs using Adam
+with a learning rate of $10^{-3}$ and a batch size
+of 64.
+Unless otherwise specified, we use $T=8$ relaxation
+steps, $\alpha=0.5$, and a Hebbian learning rate of
+$\eta=10^{-4}$.
+Each experimental configuration is evaluated across
+five random seeds.
+
+\paragraph{Energy landscape initialization.}
+Before supervised training, the energy landscapes
+are initialized using unlabeled training inputs.
+For each neuron $i$, we select $M$ Gaussian centers
+from its input representations $\mathcal{U}_i$
+using farthest-point sampling:
+\begin{equation}
+    \mathbf{c}_{i,k}
+    =
+    \arg\max_{\mathbf{u}\in\mathcal{U}_i}
+    \min_{j<k}
+    \|\mathbf{u}-\mathbf{c}_{i,j}\|_2^2.
+\end{equation}
+The first center is selected deterministically.
+The Gaussian bandwidth is defined as
+\begin{equation}
+    \sigma_i =
+    \beta \min_{j\neq k}
+    \|\mathbf{c}_{i,j}-\mathbf{c}_{i,k}\|_2,
+\end{equation}
+where $\beta=0.2$ ensures relatively narrow,
+well-separated potential wells.
+All Gaussian weights are initialized uniformly as
+$w_{i,k}=W_0/M$, with $W_0=0.2$, maintaining
+constant total Gaussian strength across
+configurations with different numbers of wells. Initialization proceeds sequentially through the
+network, using raw training inputs for the first
+hidden layer and the resulting representations
+for the second hidden layer.
+The number of distinct local minima is verified
+numerically before supervised training.
+
+\begin{table*}[t]
+\centering
+\caption{Effect of energy coupling $\alpha$ on Two Spirals
+test accuracy (\%) for networks of width $4$.
+Results are reported as mean $\pm$ standard deviation
+across five random seeds. Bold indicates the highest
+mean accuracy within each energy-neuron configuration.}
+\label{tab:spirals_alpha}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{cc cc cc cc}
+\toprule
+& & \multicolumn{2}{c}{4 wells}
+  & \multicolumn{2}{c}{8 wells}
+  & \multicolumn{2}{c}{16 wells} \\
+\cmidrule(lr){3-4}
+\cmidrule(lr){5-6}
+\cmidrule(lr){7-8}
+$\alpha$ & MLP
+& Fixed & Hebbian
+& Fixed & Hebbian
+& Fixed & Hebbian \\
+\midrule
+0.00
+& $79.50 \pm 4.88$
+& $79.50 \pm 4.88$
+& $79.50 \pm 4.88$
+& $79.50 \pm 4.88$
+& $79.50 \pm 4.88$
+& $79.50 \pm 4.88$
+& $79.50 \pm 4.88$ \\
+0.10
+& $79.50 \pm 4.88$
+& $80.20 \pm 5.54$
+& $79.96 \pm 5.18$
+& $80.04 \pm 4.72$
+& $79.94 \pm 4.48$
+& $\mathbf{79.80} \pm 5.17$
+& $\mathbf{79.98} \pm 5.49$ \\
+0.25
+& $79.50 \pm 4.88$
+& $\mathbf{84.32} \pm 5.04$
+& $84.34 \pm 5.36$
+& $\mathbf{81.70} \pm 6.89$
+& $\mathbf{81.72} \pm 7.11$
+& $78.82 \pm 4.23$
+& $78.78 \pm 4.38$ \\
+0.50
+& $79.50 \pm 4.88$
+& $84.08 \pm 11.22$
+& $81.72 \pm 10.77$
+& $77.44 \pm 4.63$
+& $77.16 \pm 4.64$
+& $77.66 \pm 4.33$
+& $77.68 \pm 4.40$ \\
+0.75
+& $79.50 \pm 4.88$
+& $82.66 \pm 5.01$
+& $81.84 \pm 5.34$
+& $76.04 \pm 2.23$
+& $75.76 \pm 2.62$
+& $73.38 \pm 7.24$
+& $73.24 \pm 7.91$ \\
+1.00
+& $79.50 \pm 4.88$
+& $84.22 \pm 10.71$
+& $\mathbf{84.40} \pm 12.29$
+& $80.98 \pm 8.57$
+& $79.52 \pm 8.43$
+& $74.66 \pm 6.85$
+& $74.36 \pm 6.91$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Fully Connected Energy Networks on Fashion-MNIST}
+\label{app:fashion_energy}
+
+\paragraph{Experimental setup.}
+To investigate the behavior of Energy Neurons in
+higher-dimensional representation spaces, we consider
+the Fashion-MNIST classification problem
+\citep{xiao2017fashion}.
+We employ a fully connected architecture with layer
+dimensions $784 \rightarrow 64 \rightarrow 32
+\rightarrow 32 \rightarrow 10$.
+The first hidden layer provides a trainable
+64-dimensional representation of the flattened input
+image, while the subsequent two hidden layers each
+contain 32 Energy Neurons.
+Consequently, the network comprises 64 independently
+parameterized energy landscapes, with internal
+dimensionalities of 64 and 32 in the first and second
+energy layers, respectively.
+Each Energy Neuron receives the complete representation
+produced by the preceding layer and performs independent
+input-conditioned relaxation before scalar projection,
+following Eq.~\eqref{eq:spirals_residual}.
+No explicit recurrent coupling between neuronal internal
+states is introduced in this experiment.
+
+Unlike the Two Spirals configuration, the energy
+landscapes are initialized after five epochs of
+supervised warm-up, allowing the network to establish
+its initial representation geometry.
+Four Gaussian centers per neuron are selected by
+farthest-point sampling from 1,024 training examples.
+To balance component separation and representation
+coverage in higher-dimensional spaces, the bandwidth
+of neuron $i$ is determined as
+\begin{equation}
+    \sigma_i =
+    \max\left\{
+        \beta \Delta_i,\,
+        \frac{1}{2}Q_{0.75}(r_i)
+    \right\},
+\end{equation}
+where $\Delta_i$ is the minimum pairwise distance
+between the initialized centers, $Q_{0.75}(r_i)$
+is the 75th percentile of the distances from the
+initialization cues to their nearest centers,
+and $\beta=0.3$.
+The initial Gaussian strengths are scaled proportionally
+to $\sigma_i^2$ to maintain comparable local curvature
+scales across neurons.
+
+We compare the MLP, Fixed Energy, and Hebbian Energy
+variants introduced in the preceding subsection.
+All models are trained for 50 epochs using Adam with
+a learning rate of $10^{-3}$ and a batch size of 128.
+For the energy-based variants, we use $\alpha=0.25$,
+$\gamma=0.3$, and eight relaxation steps with a
+maximum step size of $0.2$.
+In the Hebbian Energy variant, local adaptation begins
+at epoch 10 and is performed after every subsequent
+epoch using 1,000 training examples.
+The maximum number of Gaussian components per neuron
+is restricted to 16, with a novelty threshold of
+$\nu=2$, a plasticity learning rate of $\eta=10^{-3}$,
+a decay coefficient of $\lambda=10^{-4}$, and
+$\rho=0.95$.
+Newly allocated components are initialized with
+strength $0.1\sigma_i^2$.
+Thus, the total number of Gaussian components can
+increase from 256 to 1,024 during training, without
+changing the number of neurons or gradient-optimized
+parameters.
+
+For each of five random seeds, the original training
+dataset is partitioned into 50,000 training and
+10,000 validation examples, while the standard
+10,000-example test set is retained for final evaluation.
+In addition to classification performance, we monitor
+the evolution of the number of Gaussian components
+and distinct detected energy minima separately for
+each energy layer.
+Local minima are identified through center-initialized
+mean-shift iterations and verified using the energy
+gradient and Hessian positive-definiteness criterion.
+This procedure characterizes the smooth autonomous
+energy landscapes rather than the truncated,
+input-conditioned dynamics used during network
+inference, and does not guarantee exhaustive
+identification of all local minima.
+
+
+\paragraph{Robustness to input corruptions.}
+We evaluate robustness to Gaussian noise, salt-and-pepper
+noise, and random masking by varying the inference-time
+energy contribution $\alpha\in\{0,0.25,0.5,0.75\}$
+without retraining.
+Table~\ref{tab:fashion_robustness_alpha} shows that
+increasing $\alpha$ generally improves corrupted
+accuracy while largely preserving clean performance.
+The benefits become more pronounced at higher
+corruption severities.
+At $\alpha=0.75$, Hebbian Energy Networks outperform
+the MLP baseline by $1.91$, $2.15$, and $2.44$
+percentage points under the strongest Gaussian,
+salt-and-pepper, and masking corruptions, respectively.
+These observations suggest that energy relaxation
+provides a degree of intrinsic robustness to input
+perturbations.
+
+\begin{table*}[t]
+\centering
+\caption{Classification accuracy (\%) under moderate and
+severe input corruptions on Fashion-MNIST for different
+inference-time energy contributions $\alpha$.
+All energy networks are trained with $\alpha=0.25$
+and evaluated without retraining.
+Results are reported as mean $\pm$ standard deviation
+over five seeds. The highest available mean accuracy
+in each row is shown in bold.}
+\label{tab:fashion_robustness_alpha}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccc}
+\toprule
+& & \multicolumn{5}{c}{Fixed}
+  & \multicolumn{5}{c}{Hebbian} \\
+\cmidrule(lr){3-7}
+\cmidrule(lr){8-12}
+Severity & MLP
+& $\alpha=0$ & $\alpha=0.25$ & $\alpha=0.5$
+& $\alpha=0.75$ & $\alpha=1$
+& $\alpha=0$ & $\alpha=0.25$ & $\alpha=0.5$
+& $\alpha=0.75$ & $\alpha=1$ \\
+\midrule
+Clean
+& $87.97\pm0.25$
+& $87.75\pm0.20$
+& $87.96\pm0.32$
+& $\mathbf{88.00\pm0.29}$
+& $87.67\pm0.26$
+& --
+& $87.78\pm0.18$
+& $87.84\pm0.17$
+& $87.85\pm0.18$
+& $87.80\pm0.21$
+& -- \\
+\midrule
+\multicolumn{12}{l}{\textit{Gaussian noise ($\sigma$)}} \\
+0.20
+& $81.57\pm0.53$
+& $81.04\pm0.58$
+& $81.60\pm0.53$
+& $81.91\pm0.53$
+& $81.86\pm0.27$
+& --
+& $81.50\pm0.55$
+& $81.71\pm0.61$
+& $81.87\pm0.68$
+& $\mathbf{81.97\pm0.68}$
+& -- \\
+0.50
+& $52.84\pm1.61$
+& $52.06\pm2.00$
+& $53.17\pm1.83$
+& $54.14\pm1.77$
+& $\mathbf{54.83\pm1.64}$
+& --
+& $53.28\pm2.65$
+& $53.74\pm2.82$
+& $54.23\pm2.99$
+& $54.75\pm3.10$
+& -- \\
+\midrule
+\multicolumn{12}{l}{\textit{Salt-and-pepper noise ($p$)}} \\
+0.20
+& $66.85\pm0.99$
+& $66.25\pm1.68$
+& $67.26\pm1.44$
+& $68.21\pm1.18$
+& $\mathbf{68.60\pm0.87}$
+& --
+& $66.79\pm1.71$
+& $67.19\pm1.79$
+& $67.65\pm1.86$
+& $68.00\pm1.91$
+& -- \\
+0.40
+& $44.27\pm1.35$
+& $43.46\pm1.30$
+& $44.40\pm1.42$
+& $45.37\pm1.44$
+& $46.14\pm1.45$
+& --
+& $44.91\pm2.11$
+& $45.37\pm2.34$
+& $45.91\pm2.52$
+& $\mathbf{46.42\pm2.73}$
+& -- \\
+\midrule
+\multicolumn{12}{l}{\textit{Random masking ($p$)}} \\
+0.30
+& $75.05\pm0.78$
+& $74.49\pm1.04$
+& $75.02\pm0.92$
+& $75.21\pm0.74$
+& $75.14\pm0.44$
+& --
+& $75.39\pm1.72$
+& $75.54\pm1.70$
+& $75.71\pm1.67$
+& $\mathbf{75.88\pm1.66}$
+& -- \\
+0.70
+& $41.47\pm1.36$
+& $41.50\pm0.54$
+& $42.16\pm0.43$
+& $42.60\pm0.42$
+& $42.69\pm0.72$
+& --
+& $42.74\pm2.34$
+& $43.12\pm2.46$
+& $43.56\pm2.47$
+& $\mathbf{43.91\pm2.54}$
+& -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\paragraph{Data-dependent attractor organization.}
+We vary the fraction of training data accessible to
+Hebbian plasticity from $10\%$ to $100\%$, keeping
+the full training set for backpropagation and fixing
+the number of Hebbian presentations per update.
+Separately, we vary the number of classes
+$K\in\{2,4,6,8,10\}$ while preserving the hidden-layer
+architecture and energy hyperparameters.
+
+As shown in Table~\ref{tab:fashion_attractor_ablation},
+a tenfold variation in Hebbian data availability
+changes mean test accuracy by only $0.09$ percentage
+points, while the mean number of detected minima
+remains within $[70.2,71.6]$, corresponding to
+approximately $1.1$ minima per neuron.
+In contrast, increasing the number of classes from
+four to ten reduces the mean number of minima by
+$44.3\%$ and its between-seed standard deviation
+by $87.2\%$, with a more pronounced reduction in
+the second energy layer.
+These results suggest that neuronal attractor
+organization is more sensitive to the classification
+task than to Hebbian data availability within
+the investigated regimes.
+
+
+Overall, the energy networks achieve classification
+accuracy comparable to that of the conventional MLP,
+while Hebbian plasticity substantially reorganizes
+their internal energy landscapes.
+The resulting attractor organization depends on the
+classification task and remains relatively insensitive
+to the amount of data available for local plasticity.
+Increasing the contribution of energy relaxation at
+inference also provides modest improvements in
+robustness to input corruptions without retraining.
+
+\begin{table*}[t]
+\centering
+\caption{Dependence of classification performance and
+attractor organization on Hebbian data availability
+and the number of classification classes on Fashion-MNIST.
+Results are reported as mean $\pm$ standard deviation
+over five seeds.}
+\label{tab:fashion_attractor_ablation}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{ccccccccc}
+\toprule
+Setting & Train (\%) & Val. (\%) & Test (\%) &
+\shortstack{Initial\\minima} &
+\shortstack{L1\\minima} &
+\shortstack{L2\\minima} &
+\shortstack{Total\\minima} &
+\shortstack{Minima/\\neuron} \\
+\midrule
+\multicolumn{9}{l}{\textit{Hebbian data availability}} \\
+\midrule
+10\% & $95.70\pm0.33$ & $88.05\pm0.47$ & $87.38\pm0.23$
+& $249.40\pm3.36$ & $34.40\pm2.19$
+& $37.20\pm4.97$ & $71.60\pm4.72$ & $1.12\pm0.07$ \\
+
+20\% & $95.84\pm0.27$ & $88.02\pm0.37$ & $87.41\pm0.24$
+& $249.40\pm3.36$ & $34.40\pm2.51$
+& $35.80\pm5.76$ & $70.20\pm6.61$ & $1.10\pm0.10$ \\
+
+40\% & $95.85\pm0.27$ & $88.12\pm0.38$ & $87.41\pm0.16$
+& $249.40\pm3.36$ & $34.40\pm1.82$
+& $37.20\pm4.97$ & $71.60\pm4.28$ & $1.12\pm0.07$ \\
+
+80\% & $95.79\pm0.32$ & $88.04\pm0.46$ & $87.36\pm0.19$
+& $249.40\pm3.36$ & $34.20\pm2.49$
+& $36.60\pm3.91$ & $70.80\pm4.71$ & $1.11\pm0.07$ \\
+
+100\% & $95.74\pm0.33$ & $88.06\pm0.41$ & $87.32\pm0.32$
+& $249.40\pm3.36$ & $33.80\pm2.05$
+& $36.80\pm5.89$ & $70.60\pm6.47$ & $1.10\pm0.10$ \\
+\midrule
+\multicolumn{9}{l}{\textit{Number of classification classes}} \\
+\midrule
+2 & $100.00\pm0.00$ & $97.56\pm3.90$ & $97.48\pm3.75$
+& $256.00\pm0.00$ & $53.40\pm16.18$
+& $69.60\pm31.03$ & $123.00\pm46.00$ & $1.92\pm0.72$ \\
+
+4 & $99.34\pm0.66$ & $93.30\pm4.87$ & $92.73\pm5.11$
+& $255.40\pm1.34$ & $53.20\pm22.96$
+& $73.60\pm30.97$ & $126.80\pm50.45$ & $1.98\pm0.79$ \\
+
+6 & $98.74\pm0.86$ & $90.96\pm2.67$ & $90.29\pm2.77$
+& $254.20\pm4.02$ & $41.00\pm7.81$
+& $60.00\pm8.22$ & $101.00\pm14.88$ & $1.58\pm0.23$ \\
+
+8 & $97.75\pm1.01$ & $89.69\pm1.94$ & $88.98\pm2.24$
+& $251.60\pm6.11$ & $38.60\pm5.73$
+& $37.40\pm5.94$ & $76.00\pm10.65$ & $1.19\pm0.17$ \\
+
+10 & $95.74\pm0.33$ & $88.06\pm0.41$ & $87.32\pm0.32$
+& $249.40\pm3.36$ & $33.80\pm2.05$
+& $36.80\pm5.89$ & $70.60\pm6.47$ & $1.10\pm0.10$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Task-Free Continual Associative Memory
+            under Fixed Resource Constraints}
+
+The preceding experiments investigate associative memory formation
+within individual Energy Neurons and their integration into networks
+trained by backpropagation. Here, we consider a different setting
+in which a collection of Energy Neurons operates as a distributed
+associative memory. We conduct experiments on Omniglot
+\citep{lake2015human} and CIFAR-100 \citep{krizhevsky2009learning},
+using raw image pixels without pretrained feature extractors.
+Images are presented sequentially without class labels or task
+boundaries, and the system is subsequently required to reconstruct
+previously encountered images from noisy or partially observed inputs.
+We compare Energy Neurons with nearest-neighbor memory, radial basis
+function models, modern Hopfield networks \citep{ramsauer2021hopfield},
+and autoencoders with and without experience replay
+\citep{rolnick2019experience} under identical storage budgets.
+We examine how retrieval accuracy, reconstruction error, and forgetting
+depend on the number of presented observations, the available storage,
+and the severity of input corruption. Additional experiments investigate
+the contributions of Hebbian plasticity, iterative relaxation,
+and the number of Energy Neurons to associative memory performance.
+
+\paragraph{Baseline algorithms.}
+We consider six associative memory models and an identity
+baseline. Observations are presented sequentially, and
+each model operates under the same storage constraint.
+For distance-based retrieval, squared Euclidean distances
+are computed over the observed coordinates and rescaled
+by the ratio of the total number of coordinates to the
+number of observed coordinates.
+
+\textit{Identity.}
+The corrupted input is returned without modification.
+No observations are stored.
+
+\textit{$k$-nearest neighbors (kNN).}
+We use a distance-weighted nearest-neighbor method
+\citep{cover1967nearest,dudani1976distance}.
+Previously encountered observations are retained using
+reservoir sampling \citep{vitter1985random}.
+Reconstruction is obtained as a weighted average of the
+$k$ nearest stored observations, with normalized Gaussian
+weights computed from mask-aware distances.
+The number of neighbors $k$ and the Gaussian width
+$\sigma$ are tuned.
+
+\textit{Radial basis function network (RBF).}
+We implement an incremental RBF memory
+\citep{broomhead1988,moody1989fast}, with novelty-driven
+center allocation following \citet{platt1991resource}.
+Let $d$ denote the input dimensionality, $\sigma>0$
+the Gaussian bandwidth, and $\nu>0$ the dimensionless
+novelty parameter. A new center is allocated if
+\begin{equation}
+    \min_j \|\mathbf{x}-\mathbf{c}_j\|_2^2
+    > \nu^2\sigma^2d,
+\end{equation}
+where $\mathbf{x}$ is the incoming observation and
+$\mathbf{c}_j$ denotes an existing center, provided
+that an unused memory slot is available.
+Otherwise, the nearest center is updated as
+\begin{equation}
+    \mathbf{c}_j \leftarrow
+    \mathbf{c}_j + 0.05(\mathbf{x}-\mathbf{c}_j).
+\end{equation}
+Reconstruction is obtained as a normalized
+Gaussian-weighted average of the centers, with
+weights computed from mask-aware distances and
+an effective Gaussian bandwidth of $\sigma\sqrt{d}$.
+Both $\sigma$ and $\nu$ are selected by
+hyperparameter search.
+
+\textit{Local radial basis function network (Local RBF).}
+Instead of maintaining a single RBF memory over the
+entire input space, we divide the input vector
+$\mathbf{x}\in\mathbb{R}^{d}$ into $M$ non-overlapping
+blocks of equal dimension $p=d/M$. Each block is
+processed by an independent RBF memory, and the total
+storage budget is distributed equally among the $M$
+memories. Each local memory maintains its own set
+of centers, with an allocation threshold of
+$\nu^2\sigma^2p$. Center allocation, adaptation,
+and retrieval are performed independently within
+each block. The reconstructed blocks are concatenated
+to obtain the reconstructed input vector.
+This baseline allows us to distinguish the effect
+of distributed associative memory from the effects
+of Hebbian plasticity and iterative state relaxation
+in the Energy Neuron architecture. The Gaussian bandwidth $\sigma$ and the novelty
+parameter $\nu$ are tuned. 
+
+\textit{Modern Hopfield network (Hopfield).}
+We adapt the modern Hopfield network
+\citep{ramsauer2021hopfield} to sequential associative
+memory under a fixed storage budget. Observations are
+retained using reservoir sampling. At each retrieval
+iteration, the state is reconstructed as a weighted
+average of the stored observations, with attention
+weights obtained by applying softmax to the dot products
+scaled by $1/(\sigma^2d)$.
+To accommodate partially observed and noisy inputs,
+we introduce a soft fidelity constraint that combines
+the reconstructed state with the corrupted input on
+the observed coordinates, using a coefficient
+$\gamma=1.2$.
+The similarity scale $\sigma$ and the number of
+retrieval iterations $T$ are tuned.
+
+\textit{Denoising autoencoder (AE).}
+Following the denoising autoencoder approach
+\citep{vincent2008extracting}, we use a fully connected
+hidden layer with ReLU activation and a linear output
+layer. The hidden dimension is determined by the
+storage budget and is bounded above by $256$ units.
+The network is trained online using stochastic
+gradient descent without momentum, minimizing the
+mean squared error between the reconstructed and
+original observations. During training, Gaussian noise
+with standard deviation $0.2$ and random masking
+with probability $0.25$ are applied to the input.
+The learning rate and the number of gradient updates
+per observation are tuned.
+
+\textit{Denoising autoencoder with experience replay
+(AE-Replay).}
+We extend the denoising autoencoder with experience
+replay \citep{rolnick2019experience}, reserving half
+of the storage budget for a replay buffer maintained
+by reservoir sampling. Each training batch consists
+of the current observation and up to $16$ observations
+sampled with replacement from the buffer.
+The current observation is considered for insertion
+into the buffer after the gradient updates.
+The learning rate and the number of gradient updates
+per observation are tuned.
+
+Hyperparameter selection is performed independently
+for Omniglot and CIFAR-100 using their respective
+development sets. The selected hyperparameters are
+then fixed for all subsequent experiments on each
+dataset. In addition, we conduct a cross-dataset
+transfer experiment in which the hyperparameters
+selected on Omniglot are applied directly to CIFAR-100
+without further tuning. This experiment examines
+the sensitivity of each memory model to dataset-specific
+hyperparameter selection and the transferability of
+the selected configurations across input distributions
+and dimensionalities.
+
+\paragraph{Energy Neurons (EN).}
+We extend the previously introduced Energy Neuron
+architecture to distributed associative memory under
+fixed storage constraints. The motivation is threefold:
+to enable the reuse of local patterns across observations,
+to improve similarity estimation under partial
+observability, and to reduce the dependence of relaxation
+dynamics on the number and strengths of accumulated
+energy wells. The original mechanisms of novelty-driven
+allocation, Hebbian plasticity, and iterative state
+relaxation are retained.
+
+\textit{Distributed architecture.}
+As in Local RBF, the input vector
+$\mathbf{x}\in\mathbb{R}^{d}$ is divided into $M$
+non-overlapping blocks of dimension $p=d/M$, each
+processed by an independent Energy Neuron. The storage
+budget is distributed equally among the neurons.
+Omitting the neuron index for clarity, the local
+energy landscape is defined as
+\begin{equation}
+    E(\mathbf{z}) =
+    -\sum_{j=1}^{K}w_j\phi_j(\mathbf{z}),
+    \label{eq:distributed_en_energy}
+\end{equation}
+where
+\begin{equation}
+    \phi_j(\mathbf{z}) =
+    \exp\left(
+        -\frac{\|\mathbf{z}-\mathbf{c}_j\|_2^2}
+        {2\sigma^2p}
+    \right).
+\end{equation}
+Here, $K$ denotes the number of allocated wells,
+$\mathbf{c}_j$ their centers, and $w_j$ their strengths.
+The Gaussian bandwidth is scaled by $\sqrt{p}$ to
+account for the local dimensionality. The quadratic
+confinement term is omitted to avoid introducing an
+additional attraction towards the origin during
+reconstruction. Learning and retrieval are performed
+independently within each neuron, without
+backpropagation, inter-neuron connections, or
+experience replay. The reconstructed blocks are
+concatenated to obtain the output vector. This
+organization enables the reuse of local patterns,
+although dependencies between blocks are not
+explicitly represented.
+
+\textit{Local memory formation.}
+We retain the novelty-driven allocation and Hebbian
+learning mechanisms introduced in
+Section~\ref{sec:method}. The allocation criterion
+is related to resource-allocating networks
+\citep{platt1991resource}. A new well is allocated
+at the incoming observation block $\mathbf{u}$ if
+\begin{equation}
+    \min_j\|\mathbf{u}-\mathbf{c}_j\|_2^2
+    > \nu^2\sigma^2p,
+    \label{eq:distributed_en_allocation}
+\end{equation}
+provided that an unused memory slot is available.
+The first observation initializes the first well.
+New wells have unit strength, and their centers
+remain fixed after allocation. Well strengths
+are updated according to
+\begin{equation}
+\begin{split}
+    w_j \leftarrow \min\bigl\{10,\,
+    w_j &+ \eta\phi_j(\mathbf{u})
+    \bigl[\rho\phi_j(\mathbf{u})\\
+    &+(1-\rho)\phi_j(\mathbf{z}_T)\bigr]\bigr\},
+\end{split}
+\label{eq:distributed_en_hebbian}
+\end{equation}
+where $\mathbf{z}_T$ is the relaxed internal state,
+$\eta=0.035$ is the plasticity learning rate, and
+$\rho=0.95$ is the Hebbian mixing coefficient.
+Weight decay is omitted to avoid explicit
+time-dependent attenuation of previously acquired
+memories. Once storage capacity is reached,
+allocation ceases, while Hebbian plasticity continues.
+
+\textit{Conditioning and mask-aware distances.}
+Let $\mathbf{q}\in\mathbb{R}^{p}$ denote a corrupted
+input block and $\mathbf{b}\in\{0,1\}^{p}$ its
+observation mask, with $b_i=1$ for observed coordinates.
+To prevent missing coordinates from constraining the
+internal state towards their initialized values,
+we modify the conditioned energy as
+\begin{equation}
+    E(\mathbf{z}\mid\mathbf{q},\mathbf{b})
+    =
+    E(\mathbf{z})
+    +\frac{\gamma}{2}
+    \|\mathbf{b}\odot(\mathbf{z}-\mathbf{q})\|_2^2,
+    \label{eq:distributed_en_conditioned}
+\end{equation}
+where $\odot$ denotes element-wise multiplication.
+This soft conditioning permits both reconstruction
+of missing coordinates and correction of noise in
+observed coordinates.
+
+To prevent missing coordinates from distorting
+Gaussian well activations, we introduce the
+mask-aware squared distance
+\begin{equation}
+    D_j^{\mathrm{M}}(\mathbf{z},\mathbf{b})
+    =
+    \frac{p\sum_{i=1}^{p}b_i(z_i-c_{ji})^2}
+    {\max(1,\sum_{i=1}^{p}b_i)},
+    \label{eq:en_masked_distance}
+\end{equation}
+where the rescaling accounts for the number of
+observed coordinates. The original distance is
+$D_j^{\mathrm{U}}(\mathbf{z})=
+\|\mathbf{z}-\mathbf{c}_j\|_2^2$.
+For either distance definition, the well activation is
+\begin{equation}
+    a_j(\mathbf{z}) =
+    w_j\exp\left(-\frac{D_j}{2\sigma^2p}\right).
+    \label{eq:en_well_activation}
+\end{equation}
+Although mask-aware activations depend only on
+observed coordinates, the resulting attractive
+forces act on the complete internal state.
+
+\textit{Normalized well activations.}
+As the energy landscape develops through allocation
+and Hebbian reinforcement, the total activation of
+the wells may change substantially. To reduce its
+influence on the magnitude of relaxation updates,
+we introduce normalized activations,
+\begin{equation}
+    \widetilde{a}_j(\mathbf{z})
+    =
+    \frac{a_j(\mathbf{z})}
+    {\sum_{l=1}^{K}a_l(\mathbf{z})}.
+    \label{eq:en_normalized_activation}
+\end{equation}
+Normalization preserves the relative contributions
+of individual wells while removing their common
+activation scale. For unmasked distances, the
+corresponding autonomous energy is
+\begin{equation}
+    E_{\mathrm{N}}(\mathbf{z})
+    =
+    -\log\left[
+        \sum_{j=1}^{K}w_j\phi_j(\mathbf{z})
+    \right].
+    \label{eq:en_normalized_energy}
+\end{equation}
+This strictly increasing transformation of the
+original autonomous energy preserves its stationary
+points and local minima while modifying the gradient
+magnitude and finite-step relaxation dynamics.
+The normalized attraction is related to mean-shift
+dynamics \citep{fukunaga1975estimation,comaniciu2002mean}
+and kernel regression
+\citep{nadaraya1964estimating,watson1964smooth}.
+In contrast to conventional fixed-sample formulations,
+the energy landscape is constructed sequentially
+through novelty-driven allocation and local Hebbian
+reinforcement, while retrieval is conditioned on
+the observed input coordinates.
+
+If an entire input block is masked, all mask-aware
+distances are zero and the normalized activations
+reduce to $\widetilde{a}_j=w_j/\sum_l w_l$.
+The state consequently relaxes towards the
+strength-weighted average of the stored centers.
+
+\textit{Relaxation dynamics.}
+The original and modified formulations are expressed
+through a common relaxation direction,
+\begin{equation}
+\begin{split}
+    \mathbf{g}_t
+    ={}&
+    \frac{1}{\sigma^2p}
+    \sum_{j=1}^{K}A_j(\mathbf{z}_t)
+    (\mathbf{z}_t-\mathbf{c}_j)\\
+    &+\gamma\mathbf{b}\odot(\mathbf{z}_t-\mathbf{q}),
+\end{split}
+\label{eq:en_distributed_relaxation}
+\end{equation}
+where $A_j=a_j$ for unnormalized relaxation and
+$A_j=\widetilde{a}_j$ for normalized relaxation.
+Starting from $\mathbf{z}_0=\mathbf{q}$, the state
+is updated as
+\begin{equation}
+    \mathbf{z}_{t+1}
+    =
+    \mathbf{z}_t
+    -h\,\operatorname{clip}(\mathbf{g}_t,-5,5),
+    \label{eq:en_distributed_update}
+\end{equation}
+where $h=0.1$, $\gamma=1.2$, and clipping is applied
+element-wise. The state after $T$ iterations is
+returned as the reconstructed block.
+
+For unmasked distances, the relaxation direction
+corresponds to the gradient of the respective
+conditioned energy. The mask-aware variants are
+not necessarily equivalent to gradient descent
+on a scalar energy function, since well activations
+depend only on observed coordinates while attractive
+forces act on all coordinates. Both modifications
+are applied during retrieval; Hebbian learning
+retains the original unnormalized relaxation
+dynamics with full-dimensional distances.
+
+\textit{Energy Neuron variants.}
+We consider five variants to investigate the
+contributions of mask-aware distances, normalization,
+and Hebbian plasticity:
+
+\begin{itemize}
+    \item \textbf{EN}: unnormalized relaxation with
+    full-dimensional distances and Hebbian plasticity.
+    \item \textbf{EN-M}: EN with mask-aware distances.
+    \item \textbf{EN-N}: EN with normalized activations.
+    \item \textbf{EN-MN}: EN with mask-aware distances
+    and normalized activations.
+    \item \textbf{EN-MN-NoHebb}: EN-MN without Hebbian
+    plasticity, retaining unit well strengths.
+\end{itemize}
+
+All variants share the same distributed architecture,
+novelty-driven allocation mechanism, and storage
+accounting. The reference EN retains the original
+relaxation mechanism, allowing the proposed
+modifications to be investigated separately and jointly.
+\paragraph{Experimental setup.}
+We use 32,460 Omniglot images and 50,000 CIFAR-100
+training images, resized to $16\times16$ pixels,
+yielding input dimensionalities of $d=256$ and
+$d=768$, respectively. Images are flattened and
+normalized to $\|\mathbf{x}\|_2=\sqrt{d}$.
+For each seed, $N$ observations are sampled without
+replacement and presented sequentially without
+class labels or task boundaries. Development images
+are excluded from the evaluation streams.
+All models operate under a fixed storage budget $B$.
+
+\textit{Associative retrieval and robustness.}
+We compare all baselines and Energy Neuron variants
+on both datasets using $N=1000$, $B=256$~KiB,
+$M=16$ local memory units, and $T=8$ Energy Neuron
+relaxation steps. Retrieval is evaluated under
+additive Gaussian noise with standard deviations
+$\sigma_{\mathrm{noise}}\in\{0,0.5,1,1.5,2,3\}$
+and random coordinate masking with probabilities
+$r_{\mathrm{mask}}\in\{0,0.5,0.75,0.9,0.95\}$,
+yielding 30 corruption conditions.
+
+\textit{Memory capacity and storage efficiency.}
+On both datasets, we vary the number of observations,
+$N\in\{1000,2000,5000,10000\}$, at fixed
+$B=256$~KiB to investigate memory retention under
+increasing memory load. Conversely, we vary the
+storage budget, $B\in\{64,128,256,512\}$~KiB,
+at fixed $N=1000$ to assess storage efficiency.
+Both investigations retain $M=16$ and $T=8$.
+
+\textit{Mechanistic investigation.}
+We compare EN, EN-M, EN-N, EN-MN, and EN-MN-NoHebb
+on both datasets to investigate the contributions
+of mask-aware distances, activation normalization,
+and Hebbian plasticity.
+On Omniglot, we additionally vary the number of
+local memory units, $M\in\{1,4,16,64\}$, for all
+five Energy Neuron variants and Local RBF, and
+the number of relaxation steps,
+$T\in\{1,4,8,16,32\}$, for all five Energy Neuron
+variants.
+These experiments examine the effects of distributed
+memory organization and iterative relaxation.
+Unless explicitly varied, we use $N=1000$,
+$B=256$~KiB, $M=16$, and $T=8$.
+Results are reported as mean and standard deviation
+across five independent seeds.
+The tuned CIFAR-100 comparison is descriptive rather
+than a controlled single-factor ablation.
+
+\textit{Cross-dataset hyperparameter transfer.}
+As a supplementary experiment, we apply the
+hyperparameters selected on Omniglot directly
+to CIFAR-100 without further tuning. Storage
+capacities are adjusted to the target dimensionality,
+while all memories are acquired from the CIFAR-100
+stream without transferring learned parameters
+or stored observations.
+
+\textit{Common evaluation protocol.}
+All experiments are repeated over five random seeds,
+$s\in\{0,1,2,3,4\}$, controlling observation sampling,
+presentation order, and input corruption. For each
+seed, identical observation sequences and corruption
+realizations are used across all models.
+
+Evaluation is performed after $100$, $250$, $500$,
+$750$, $1000$, $2000$, $5000$, and $10000$
+observations, depending on the stream length.
+At each checkpoint, we evaluate all previously
+presented observations up to $500$; thereafter,
+we evaluate the first $250$ and $250$ randomly
+sampled subsequent observations. All experiments
+use the same 30 corruption conditions.
+Results are reported as mean and standard
+deviation across the five seeds.
+
+\paragraph{Storage accounting.}
+Storage is measured in bytes using 32-bit
+floating-point representations for model parameters
+and stored observations. For distributed memories
+with $M$ local units of dimension $p=d/M$, each
+slot contains a center and a scalar weight, and
+each unit maintains a 64-bit allocation counter.
+The maximum number of slots per unit and the
+allocated storage are given by
+\begin{equation}
+    K_{\max}
+    =
+    \left\lfloor
+        \frac{B-8M}{4M(p+1)}
+    \right\rfloor,
+\end{equation}
+\begin{equation}
+    B_{\mathrm{memory}}
+    =
+    4MK_{\max}(p+1)+8M.
+\end{equation}
+Global memory models correspond to $M=1$.
+
+For an autoencoder with hidden dimension $H$,
+the parameter storage is
+\begin{equation}
+    B_{\mathrm{AE}}=4(2dH+H+d).
+\end{equation}
+AE-Replay reserves half of the budget for a replay
+buffer with capacity
+\begin{equation}
+    K_{\mathrm{replay}}
+    =
+    \left\lfloor\frac{B}{8d}\right\rfloor,
+\end{equation}
+yielding total storage
+$B_{\mathrm{AE\text{-}Replay}}
+=B_{\mathrm{AE}}+4dK_{\mathrm{replay}}$.
+
+We account for all allocated memory slots,
+including unoccupied slots, but exclude temporary
+tensors, evaluation data, and framework overhead.
+Thus, $B$ constrains persistent model storage
+rather than peak computational memory.
+
+\paragraph{Evaluation metrics.}
+We evaluate associative memory performance using
+retrieval accuracy, mean squared reconstruction
+error, and forgetting. Let $\mathcal{Q}_n$ denote
+the set of observation indices evaluated after
+$n$ observations have been presented, and let
+$\hat{\mathbf{x}}_i$ denote the reconstruction
+of the corrupted observation $\mathbf{x}_i$.
+
+Retrieval is considered successful if the original
+observation is the nearest neighbor of the
+reconstruction among all previously presented
+observations:
+\begin{equation}
+    \hat{i}
+    =
+    \arg\min_{1\leq j\leq n}
+    \|\hat{\mathbf{x}}_i-\mathbf{x}_j\|_2^2.
+\end{equation}
+Retrieval accuracy is defined as
+\begin{equation}
+    A_n =
+    \frac{1}{|\mathcal{Q}_n|}
+    \sum_{i\in\mathcal{Q}_n}
+    \mathbb{I}[\hat{i}=i].
+\end{equation}
+The complete observation history is used exclusively
+for evaluation and is not accessible to the learning
+algorithms.
+
+Reconstruction quality is measured using the mean
+squared error,
+\begin{equation}
+    \mathrm{MSE}_n =
+    \frac{1}{d|\mathcal{Q}_n|}
+    \sum_{i\in\mathcal{Q}_n}
+    \|\hat{\mathbf{x}}_i-\mathbf{x}_i\|_2^2.
+\end{equation}
+
+To quantify forgetting, let $a_i(n)\in\{0,1\}$
+indicate successful retrieval of observation $i$
+at checkpoint $n$, and let $\mathcal{H}_i(n)$
+denote the set of preceding checkpoints at which
+this observation was evaluated. Forgetting is
+defined as
+\begin{equation}
+    F_n =
+    \frac{1}{|\mathcal{R}_n|}
+    \sum_{i\in\mathcal{R}_n}
+    \max\left(
+        0,
+        \max_{s\in\mathcal{H}_i(n)}a_i(s)-a_i(n)
+    \right),
+\end{equation}
+where $\mathcal{R}_n\subseteq\mathcal{Q}_n$
+contains observations evaluated at least once
+before checkpoint $n$. Forgetting is set to zero
+when $\mathcal{R}_n$ is empty.
+
+All metrics are computed separately for each
+corruption condition. Unless otherwise specified,
+we report the mean across the 30 corruption
+conditions, followed by the mean and standard
+deviation across five experimental seeds.
+
+\paragraph{Associative retrieval and robustness.}
+Table~\ref{tab:reference_memory} summarizes the
+performance across all 30 corruption conditions.
+Among the memory architectures, EN-MN achieves
+the highest mean retrieval accuracy on Omniglot
+($46.16\%$), exceeding the strongest conventional
+memory baseline, Local RBF ($35.60\%$), by
+$10.56$ percentage points (pp).
+On CIFAR-100, independently tuned EN-MN and
+EN-MN-NoHebb achieve $46.25\%$ and $46.32\%$,
+respectively, compared with $24.42\%$ for Local RBF.
+Transferring the Omniglot hyperparameters to
+CIFAR-100 reduces their retrieval accuracy by only
+$2.08$ and $1.66$~pp, respectively, whereas Local RBF
+decreases from $24.42\%$ to $2.86\%$.
+These results indicate that the normalized Energy
+Neuron variants are less sensitive to cross-dataset
+hyperparameter transfer than the RBF-based memories.
+
+Identity serves as a no-memory reference, quantifying
+the instance-discriminative information retained
+in the corrupted observations without learning or
+memory allocation.
+EN-MN exceeds this reference by $3.76$~pp on
+Omniglot, while achieving comparable aggregate
+retrieval accuracy on independently tuned CIFAR-100.
+Under cross-dataset transfer, both EN-MN variants
+remain below the Identity reference.
+
+Figure~\ref{fig:reference_robustness} reveals
+substantial differences across corruption regimes.
+On Omniglot, EN-MN maintains approximately $84\%$
+retrieval accuracy under $75\%$ masking, compared
+with approximately $58\%$ for Local RBF and $60\%$
+for Identity.
+On CIFAR-100, the normalized Energy Neuron variants
+retain approximately $47\%$ retrieval accuracy
+at $\sigma_{\mathrm{noise}}=3$, compared with
+$28\%$ for Hopfield and $5\%$ for Local RBF.
+The comparison between normalized and unnormalized
+variants suggests that activation normalization
+plays an important role in retrieval robustness,
+while mask-aware distances are particularly
+beneficial under missing information.
+The nearly overlapping EN-MN and EN-MN-NoHebb
+curves suggest that Hebbian plasticity provides
+limited additional retrieval benefit under the
+considered distributed memory configurations.
+
+Despite their retrieval advantages over conventional
+memory architectures, Energy Neurons exhibit higher
+reconstruction errors than RBF-based memories.
+This discrepancy highlights the distinction between
+preserving instance-discriminative information and
+recovering the original observation in pixel space.
+Similarly, the low forgetting values of the
+autoencoder baselines should be interpreted alongside
+their low retrieval accuracy.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{tabular}{lccccccccc}
+\toprule
+& \multicolumn{3}{c}{Omniglot}
+& \multicolumn{3}{c}{CIFAR-100 tuned}
+& \multicolumn{3}{c}{CIFAR-100 transfer} \\
+
+\cmidrule(lr){2-4}
+\cmidrule(lr){5-7}
+\cmidrule(lr){8-10}
+
+Model
+& Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$
+& Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$
+& Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$ \\
+\midrule
+
+Identity
+& $42.40\pm0.69$ & $1.663\pm0.005$ & $8.06\pm0.39$
+& $46.18\pm1.26$ & $1.665\pm0.002$ & $7.64\pm0.29$
+& $\mathbf{46.18\pm1.26}$ & $1.665\pm0.002$ & $7.64\pm0.29$ \\
+
+kNN
+& $17.34\pm1.20$ & $0.786\pm0.014$ & $40.80\pm1.23$
+& $5.79\pm0.55$ & $\underline{0.159\pm0.006}$ & $23.29\pm1.19$
+& $0.56\pm0.31$ & $\mathbf{0.133\pm0.006}$ & $2.49\pm0.82$ \\
+
+RBF
+& $28.59\pm0.97$ & $\mathbf{0.447\pm0.003}$ & $6.07\pm0.45$
+& $12.62\pm0.96$ & $\mathbf{0.148\pm0.003}$ & $2.77\pm0.47$
+& $1.42\pm0.36$ & $\underline{0.146\pm0.006}$ & $4.73\pm1.04$ \\
+
+Local RBF
+& $35.60\pm0.64$ & $\underline{0.735\pm0.004}$ & $7.58\pm0.68$
+& $24.42\pm0.96$ & $0.322\pm0.015$ & $8.81\pm0.42$
+& $2.86\pm0.41$ & $0.242\pm0.013$ & $5.94\pm1.86$ \\
+
+Hopfield
+& $29.07\pm1.97$ & $0.742\pm0.006$ & $7.06\pm1.45$
+& $17.52\pm0.44$ & $0.415\pm0.005$ & $10.59\pm1.04$
+& $15.59\pm0.41$ & $0.422\pm0.005$ & $4.01\pm0.70$ \\
+
+AE
+& $0.11\pm0.10$ & $0.811\pm0.004$ & $\underline{0.84\pm0.17}$
+& $1.28\pm0.43$ & $0.505\pm0.004$ & $\underline{2.06\pm0.51}$
+& $0.80\pm0.15$ & $0.524\pm0.005$ & $\underline{0.86\pm0.26}$ \\
+
+AE-Replay
+& $0.14\pm0.07$ & $0.823\pm0.001$ & $\mathbf{0.74\pm0.14}$
+& $0.53\pm0.25$ & $0.485\pm0.014$ & $\mathbf{0.66\pm0.26}$
+& $0.53\pm0.25$ & $0.485\pm0.014$ & $\mathbf{0.66\pm0.26}$ \\
+
+\midrule
+
+EN
+& $42.19\pm0.52$ & $1.553\pm0.007$ & $8.67\pm0.44$
+& $30.85\pm0.95$ & $1.538\pm0.004$ & $19.29\pm0.69$
+& $30.85\pm0.95$ & $1.538\pm0.004$ & $19.29\pm0.69$ \\
+
+EN-M
+& $39.57\pm0.54$ & $1.526\pm0.004$ & $7.40\pm0.35$
+& $26.32\pm0.90$ & $1.410\pm0.004$ & $15.81\pm0.79$
+& $26.32\pm0.90$ & $1.410\pm0.004$ & $15.81\pm0.79$ \\
+
+EN-N
+& $43.11\pm0.70$ & $1.174\pm0.004$ & $7.99\pm0.40$
+& $43.03\pm1.14$ & $1.349\pm0.004$ & $6.94\pm0.31$
+& $43.03\pm1.14$ & $1.349\pm0.004$ & $6.94\pm0.31$ \\
+
+EN-MN
+& $\mathbf{46.16\pm0.77}$ & $1.061\pm0.004$ & $7.13\pm0.44$
+& $\underline{46.25\pm1.15}$ & $1.558\pm0.002$ & $7.46\pm0.19$
+& $44.17\pm1.15$ & $1.288\pm0.003$ & $7.55\pm0.45$ \\
+
+EN-MN-NoHebb
+& $\underline{45.91\pm0.74}$ & $1.069\pm0.004$ & $7.19\pm0.55$
+& $\mathbf{46.32\pm1.16}$ & $1.557\pm0.002$ & $7.58\pm0.22$
+& $\underline{44.66\pm1.15}$ & $1.289\pm0.003$ & $7.57\pm0.45$ \\
+
+\bottomrule
+\end{tabular}
+
+\caption{
+Associative retrieval under fixed storage constraints
+($N=1000$, $B=256$~KiB).
+Results are averaged over 30 corruption conditions
+within each seed and reported as mean $\pm$ standard
+deviation across five seeds.
+Acc. denotes retrieval accuracy, MSE denotes
+mean squared reconstruction error, and F. denotes
+forgetting.
+Accuracy and forgetting are expressed as percentages.
+CIFAR-100 tuned uses dataset-specific hyperparameter
+selection, whereas CIFAR-100 transfer uses
+hyperparameters selected on Omniglot.
+The best and second-best mean values in each column
+are indicated in bold and underlined, respectively.
+}
+\label{tab:reference_memory}
+\end{table*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{
+        figures/robustness_combined.png
+    }
+    \caption{
+        Associative retrieval robustness under
+        fixed storage constraints
+        ($N=1000$, $B=256$~KiB).
+        The upper row (a--c) shows Omniglot results,
+        and the lower row (d--f) shows independently
+        tuned CIFAR-100 results.
+        Panels (a,d) show robustness to additive
+        Gaussian noise without masking;
+        panels (b,e) show robustness to random
+        coordinate masking without additive noise;
+        and panels (c,f) show robustness to additive
+        Gaussian noise under $75\%$ masking.
+        The masking axis uses the transformation
+        $-\log_{10}(1-r_{\mathrm{mask}})$,
+        with tick labels indicating the original
+        masking probabilities.
+        Lines represent means across five seeds,
+        and shaded regions indicate one standard
+        deviation.
+    }
+    \label{fig:reference_robustness}
+\end{figure*}
+\paragraph{Memory capacity and storage efficiency.}
+Figure~\ref{fig:capacity_memory} presents retrieval
+accuracy and forgetting under increasing memory load
+and varying storage budgets.
+On both datasets, EN-MN consistently achieves the
+highest retrieval accuracy among the evaluated memory
+architectures across all considered configurations.
+Increasing the number of observations from $1000$
+to $10000$ at a fixed storage budget reduces retrieval
+accuracy from approximately $46\%$ to $38\%$ on
+Omniglot and from $46\%$ to $36\%$ on CIFAR-100.
+Nevertheless, EN-MN maintains a substantial advantage
+over Local RBF, the strongest conventional memory
+baseline at the largest memory load.
+
+Remarkably, EN-MN exhibits nearly constant retrieval
+accuracy across the entire range of storage budgets,
+from $64$ to $512$~KiB, on both datasets.
+At the smallest storage budget, EN-MN outperforms
+all evaluated conventional memory architectures
+operating with an eightfold larger budget.
+However, the competitive performance of the Identity
+reference, particularly on CIFAR-100, indicates that
+this behavior cannot be attributed exclusively to
+the efficiency of learned memory representations.
+Preservation of instance-discriminative information
+in the corrupted observations may also contribute
+to the observed retrieval performance.
+
+Forgetting increases with memory load for most
+architectures.
+At $N=10000$, EN-MN exhibits approximately $17\%$
+and $19\%$ forgetting on Omniglot and CIFAR-100,
+respectively, compared with approximately $64\%$
+and $35\%$ for kNN.
+Although several baselines exhibit lower forgetting,
+EN-MN maintains substantially higher retrieval
+accuracy.
+The increase in forgetting observed for Identity
+further indicates that this metric reflects not only
+changes in stored representations but also increasing
+competition within the evaluation gallery.
+
+\paragraph{Computational efficiency.}
+Table~\ref{tab:memory_efficiency} summarizes persistent
+storage requirements and computational costs at the
+reference configuration.
+All memory architectures operate within the prescribed
+storage budget of $256$~KiB.
+EN-MN requires $1.797$ and $1.340$~ms per acquired
+observation on Omniglot and CIFAR-100, respectively.
+The corresponding update times for EN-MN-NoHebb
+are $0.231$ and $0.218$~ms, representing approximately
+$7.8$-fold and $6.1$-fold reductions in update time.
+These results suggest that Hebbian plasticity
+constitutes a substantial component of the
+computational cost of memory acquisition.
+
+Energy Neurons exhibit higher evaluation costs than
+conventional memory architectures, consistent with
+their iterative relaxation mechanism.
+Nevertheless, the evaluation time remains below
+$0.4$~ms per query for all Energy Neuron variants
+on both datasets under the reference configuration.
+The reported evaluation times include gallery matching
+and metric computation and therefore do not represent
+isolated model inference costs.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{
+        figures/capacity_combined.png
+    }
+    \caption{
+        Memory capacity and storage efficiency on
+        Omniglot (a--c) and CIFAR-100 (d--f).
+        (a,d) Retrieval accuracy as a function of
+        memory load $N$ at a fixed storage budget
+        of $B=256$~KiB.
+        (b,e) Retrieval accuracy as a function of
+        storage budget $B$ at a fixed memory load
+        of $N=1000$ observations.
+        (c,f) Forgetting as a function of memory
+        load at $B=256$~KiB.
+        Metrics are averaged across all 30 corruption
+        conditions at the final evaluation checkpoint
+        of each configuration.
+        Lines and shaded regions represent the mean
+        and one standard deviation across five seeds.
+        Identity denotes the no-memory reference.
+    }
+    \label{fig:capacity_memory}
+\end{figure*}
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Omniglot}
+& \multicolumn{3}{c}{CIFAR-100} \\
+\cmidrule(lr){2-4}
+\cmidrule(lr){5-7}
+Model
+& Storage & Update & Eval.
+& Storage & Update & Eval. \\
+& (KiB) & (ms) & (ms)
+& (KiB) & (ms) & (ms) \\
+\midrule
+Identity
+& $0.00$ & $0.001\pm0.000$ & $0.010\pm0.001$
+& $0.00$ & $0.001\pm0.000$ & $0.022\pm0.002$ \\
+\midrule
+kNN
+& $255.00$ & $0.008\pm0.002$ & $0.022\pm0.003$
+& $255.34$ & $0.006\pm0.000$ & $0.042\pm0.002$ \\
+RBF
+& $255.00$ & $0.119\pm0.013$ & $0.023\pm0.003$
+& $255.34$ & $0.128\pm0.017$ & $0.040\pm0.006$ \\
+Local RBF
+& $255.13$ & $0.284\pm0.009$ & $0.045\pm0.004$
+& $254.31$ & $0.305\pm0.030$ & $0.042\pm0.001$ \\
+Hopfield
+& $255.00$ & $0.008\pm0.000$ & $0.057\pm0.008$
+& $255.34$ & $0.006\pm0.000$ & $0.029\pm0.001$ \\
+AE
+& $255.50$ & $0.152\pm0.011$ & $0.012\pm0.002$
+& $255.16$ & $2.051\pm0.012$ & $0.022\pm0.001$ \\
+AE-Replay
+& $255.25$ & $0.252\pm0.007$ & $0.011\pm0.001$
+& $249.08$ & $4.839\pm0.047$ & $0.022\pm0.003$ \\
+\midrule
+EN
+& $255.13$ & $1.843\pm0.165$ & $0.232\pm0.018$
+& $254.31$ & $1.578\pm0.173$ & $0.152\pm0.013$ \\
+EN-M
+& $255.13$ & $1.822\pm0.125$ & $0.269\pm0.019$
+& $254.31$ & $1.434\pm0.206$ & $0.154\pm0.010$ \\
+EN-N
+& $255.13$ & $1.769\pm0.068$ & $0.286\pm0.026$
+& $254.31$ & $1.508\pm0.242$ & $0.164\pm0.019$ \\
+EN-MN
+& $255.13$ & $1.797\pm0.081$ & $0.311\pm0.021$
+& $254.31$ & $1.340\pm0.075$ & $0.162\pm0.003$ \\
+EN-MN-NoHebb
+& $255.13$ & $0.231\pm0.006$ & $0.305\pm0.024$
+& $254.31$ & $0.218\pm0.032$ & $0.174\pm0.015$ \\
+\bottomrule
+\end{tabular}
+\caption{
+    Persistent storage and computational costs at
+    $N=1000$ and $B=256$~KiB.
+    CIFAR-100 results correspond to independently
+    tuned hyperparameters.
+    Update time is reported per acquired observation,
+    while evaluation time is reported per query across
+    all 30 corruption conditions at the final checkpoint
+    and includes gallery matching and metric computation.
+    Computational timings are reported as mean
+    $\pm$ standard deviation across five seeds.
+    Persistent storage allocation is identical across
+    seeds for each configuration.
+}
+\label{tab:memory_efficiency}
+\end{table*}
+
+\textit{Mechanistic investigation.}
+Table~\ref{tab:mechanism_memory} shows that mask-aware
+distances alone reduce forgetting but also decrease
+retrieval accuracy on both datasets. On Omniglot,
+normalization reduces reconstruction MSE from $1.553$
+to $1.174$, with a smaller effect on retrieval accuracy.
+Combining normalization with mask-aware distances
+further reduces MSE to $1.061$ and increases retrieval
+accuracy to $46.16\%$. On CIFAR-100, the normalized
+variants exhibit substantially higher retrieval accuracy
+and lower forgetting, although EN-N achieves lower
+reconstruction error than EN-MN. Removing Hebbian
+plasticity has little effect on either dataset at
+$M=16$ and $T=8$.
+
+The number of local memory units affects retrieval
+and reconstruction differently
+(Fig.~\ref{fig:mechanism_memory}a--c).
+For EN-MN, increasing $M$ initially improves retrieval,
+but further partitioning into $64$ units reduces
+accuracy. Reconstruction error decreases with $M$
+for EN-MN, whereas it increases for Local RBF.
+The contribution of Hebbian plasticity also depends
+on $M$: the difference between EN-MN and EN-MN-NoHebb
+is small at moderate neuron counts but increases
+substantially at $M=64$.
+
+Increasing relaxation depth reduces reconstruction
+error for normalized variants
+(Fig.~\ref{fig:mechanism_memory}d--f).
+For EN-MN, retrieval accuracy initially increases
+but decreases beyond $T=8$, despite further
+improvements in reconstruction up to $T=16$.
+Relaxation also has opposite effects on forgetting:
+it increases forgetting for EN and EN-M but reduces
+it for EN-MN. Thus, longer relaxation does not
+necessarily improve retrieval, and its effect on
+memory retention depends on the energy formulation.
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=\textwidth]{figures/mechanism_combined.png}
+	\caption{
+		Effect of the number of local memory units $M$
+		(a--c) and relaxation steps $T$ (d--f) on
+		retrieval accuracy, reconstruction MSE, and
+		forgetting on Omniglot.
+		Unless varied, $N=1000$, $B=256$~KiB,
+		$M=16$, and $T=8$.
+		Curves represent means across five seeds,
+		with shaded regions indicating $\pm$ one
+		standard deviation.
+	}
+	\label{fig:mechanism_memory}
+\end{figure*}
+\begin{table*}[t]
+	\centering
+	\caption{
+		Comparison of Energy Neuron variants on Omniglot and
+		CIFAR-100 at $N=1000$, $B=256$~KiB, $M=16$, and $T=8$.
+		Mask, Norm., and Hebb indicate mask-aware distances,
+		activation normalization, and Hebbian plasticity,
+		respectively. Results are averaged over 30 corruption
+		conditions and reported as mean $\pm$ standard deviation
+		across five seeds. CIFAR-100 variants use individually
+		tuned hyperparameters.
+	}
+	\label{tab:mechanism_memory}
+	
+	\small
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{1.15}
+	
+	\resizebox{\textwidth}{!}{%
+		\begin{tabular}{lccc|ccc|ccc}
+			\toprule
+			& & & &
+			\multicolumn{3}{c|}{\textbf{Omniglot}} &
+			\multicolumn{3}{c}{\textbf{CIFAR-100}} \\
+			\cmidrule(lr){5-7}
+			\cmidrule(lr){8-10}
+			
+			\textbf{Model} &
+			\textbf{Mask} &
+			\textbf{Norm.} &
+			\textbf{Hebb} &
+			Acc. (\%) $\uparrow$ &
+			MSE $\downarrow$ &
+			$F$ (\%) $\downarrow$ &
+			Acc. (\%) $\uparrow$ &
+			MSE $\downarrow$ &
+			$F$ (\%) $\downarrow$ \\
+			
+			\midrule
+			
+			Identity
+			& -- & -- & --
+			& $42.40\pm0.69$
+			& $1.663\pm0.005$
+			& $8.06\pm0.39$
+			& $46.18\pm1.26$
+			& $1.665\pm0.002$
+			& $7.64\pm0.29$ \\
+			
+			\midrule
+			
+			EN
+			& N & N & Y
+			& $42.19\pm0.52$
+			& $1.553\pm0.007$
+			& $8.67\pm0.44$
+			& $30.85\pm0.95$
+			& $1.538\pm0.004$
+			& $19.29\pm0.69$ \\
+			
+			EN-M
+			& Y & N & Y
+			& $39.57\pm0.54$
+			& $1.526\pm0.004$
+			& $7.40\pm0.35$
+			& $26.32\pm0.90$
+			& $1.410\pm0.004$
+			& $15.81\pm0.79$ \\
+			
+			EN-N
+			& N & Y & Y
+			& $43.11\pm0.70$
+			& $1.174\pm0.004$
+			& $7.99\pm0.40$
+			& $43.03\pm1.14$
+			& $\mathbf{1.349\pm0.004}$
+			& $\mathbf{6.94\pm0.31}$ \\
+			
+			EN-MN
+			& Y & Y & Y
+			& $\mathbf{46.16\pm0.77}$
+			& $\mathbf{1.061\pm0.004}$
+			& $\mathbf{7.13\pm0.44}$
+			& $46.25\pm1.15$
+			& $1.558\pm0.002$
+			& $7.46\pm0.19$ \\
+			
+			EN-MN-NoHebb
+			& Y & Y & N
+			& $45.91\pm0.74$
+			& $1.069\pm0.004$
+			& $7.19\pm0.55$
+			& $\mathbf{46.32\pm1.16}$
+			& $1.557\pm0.002$
+			& $7.58\pm0.22$ \\
+			
+			\bottomrule
+		\end{tabular}%
+	}
+\end{table*}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+
+\bibliographystyle{icml2027}
+\bibliography{references}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{AI Disclosure Statement}
+\section*{AI Disclosure Statement}
+
+GPT-6.2 (OpenAI) was used to assist with manuscript
+polishing and code development. The author takes full
+responsibility for the scientific content, methodology,
+experimental results, and conclusions.
+
+\clearpage
+\onecolumn
+
+\setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{Table of Contents}
+
+{
+    \hypersetup{linkcolor=black}
+    \tableofcontents
+}
+
+\end{document}
