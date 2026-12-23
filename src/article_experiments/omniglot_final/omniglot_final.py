@@ -40,7 +40,7 @@ VARIANTS = ('energy_m', 'energy_n', 'energy_mn', 'energy_mnc', 'energy_mn_nohebb
 class Bank:
     def __init__(self,a,d,kind,seed):
         self.a=a; self.kind=kind; self.d=d; self.rng=np.random.default_rng(seed); self.n=0
-        self.m=a.units if kind in ('energy','allocation','fixed','one_step','local_rbf',*VARIANTS) else 1
+        self.m=a.units if kind in ('energy','allocation','fixed','one_step','local_rbf','local_hopfield',*VARIANTS) else 1
         self.k=d//self.m; self.cap=(a.budget-8*self.m-a.coupling_bytes)//(4*self.m*(self.k+1)); self.cap=max(1,self.cap)
         self.c=torch.zeros(self.m,self.cap,self.k,device=a.device); self.w=torch.zeros(self.m,self.cap,device=a.device); self.count=torch.zeros(self.m,dtype=torch.long,device=a.device)
         if kind == 'energy_mnc':
@@ -54,6 +54,14 @@ class Bank:
     @torch.no_grad()
     def update(self,x):
         x=x.reshape(-1,self.m,self.k); self.n+=1
+        if self.kind == 'local_hopfield':
+            # Independent uniform reservoirs, one per local block.
+            for i in range(self.m):
+                j = self.n-1 if self.n<=self.cap else int(self.rng.integers(self.n))
+                if j<self.cap:
+                    self.c[i,j]=x[0,i]; self.w[i,j]=1
+                    self.count[i]=min(self.n,self.cap)
+            return
         if self.kind in ('knn','hopfield','hopfield_iter'):
             j=self.n-1 if self.n<=self.cap else int(self.rng.integers(self.n))
             if j<self.cap: self.c[0,j]=x[0,0]; self.w[0,j]=1; self.count[0]=min(self.n,self.cap)
@@ -81,7 +89,7 @@ class Bank:
             v,idx=dist.topk(min(self.a.neighbors,int(self.count[0])),largest=False)
             weights=(-v/(2*self.a.sigma**2*self.k)).softmax(-1)
             return (self.c[0,idx[:,0]]*weights[:,0,:,None]).sum(1)
-        if self.kind=='hopfield_iter':
+        if self.kind in ('hopfield_iter','local_hopfield'):
             # Modern Hopfield dot-product update with soft observed-coordinate fidelity.
             # Missing coordinates are initialized to zero; observed values use soft fidelity.
             for _ in range(self.a.steps):
@@ -128,6 +136,67 @@ class Bank:
         return z.reshape_as(q)
     def bytes(self): return sum(t.numel()*t.element_size() for t in (self.c,self.w,self.count)) + (4*(self.d*self.d+self.d) if self.kind=='energy_mnc' else 0)
 
+class FKM:
+    """Regularized continuous-valued Flexible Kernel Memory adaptation.
+
+    Global reservoir; Gaussian kernel; identity output nonlinearity;
+    same soft observed-coordinate fidelity as iterative Hopfield.
+    The allocated float32 pattern bank AND inverse Gram matrix count
+    against the budget. Rebuild the inverse lazily after mutations,
+    before retrieval, so repeated queries never redo the factorization.
+    """
+    def __init__(self,a,d,kind,seed):
+        from math import isqrt
+        self.a=a; self.d=d; self.rng=np.random.default_rng(seed)
+        self.n=0; self.dirty=True
+        # 4*(C*d + C*C) + 8 <= budget (8-byte occupancy counter).
+        slots=(a.budget-8)//4
+        if slots<d+1: raise ValueError('FKM budget too small for one pattern')
+        self.cap=(isqrt(d*d+4*slots)-d)//2
+        self.c=torch.zeros(self.cap,d,device=a.device,dtype=torch.float32)
+        self.inv=torch.zeros(self.cap,self.cap,device=a.device,dtype=torch.float32)
+        self.count=torch.zeros((),device=a.device,dtype=torch.int64)
+        self.reg=1e-3
+    @torch.no_grad()
+    def update(self,x):
+        self.n+=1
+        j=self.n-1 if self.n<=self.cap else int(self.rng.integers(self.n))
+        if j<self.cap:
+            self.c[j].copy_(x.reshape(-1,self.d)[0])
+            self.count.fill_(min(self.n,self.cap))
+            self.dirty=True
+    @torch.no_grad()
+    def prepare_retrieval(self):
+        if not self.dirty: return
+        n=int(self.count)
+        if n==0: return
+        # Double precision temporary factorization; persistent storage is float32.
+        c=self.c[:n].double()
+        sq=c.square().sum(-1)
+        dist=(sq[:,None]+sq[None,:]-2*(c@c.T)).clamp_min_(0)
+        gram=torch.exp(-dist/(2*self.a.sigma**2*self.d))
+        gram.diagonal().fill_(1+self.reg)
+        inverse=torch.cholesky_inverse(torch.linalg.cholesky(gram))
+        self.inv[:n,:n].copy_(inverse)
+        self.dirty=False
+    @torch.no_grad()
+    def retrieve(self,q,keep):
+        self.prepare_retrieval()
+        n=int(self.count)
+        if n==0: return q.clone()
+        c=self.c[:n]; inv=self.inv[:n,:n]
+        norms=c.square().sum(-1)
+        z=q.clone()
+        for _ in range(self.a.steps):
+            # Full-dimensional Gaussian kernel, as in the proposed formulation.
+            dist=(z.square().sum(-1,keepdim=True)+norms[None]-2*(z@c.T)).clamp_min_(0)
+            k=torch.exp(-dist/(2*self.a.sigma**2*self.d))
+            prediction=(k@inv)@c
+            z=torch.where(keep,(prediction+self.a.gamma*q)/(1+self.a.gamma),prediction)
+        return z
+    def bytes(self):
+        return sum(t.numel()*t.element_size() for t in (self.c,self.inv,self.count))
+
 class AE:
     def __init__(self,a,d,kind,seed):
         self.a=a; self.kind=kind; self.rng=np.random.default_rng(seed); self.g=torch.Generator().manual_seed(seed); self.n=0
@@ -159,7 +228,7 @@ def run(a,x,seed):
     checkpoints=sorted(set([n for n in a.checkpoints if n<=len(x)]+[len(x)])); out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
     for kind in a.models:
         torch.manual_seed(seed)
-        model=AE(a,d,kind,seed) if kind.startswith('ae') else Bank(a,d,kind,seed)
+        model=AE(a,d,kind,seed) if kind.startswith('ae') else FKM(a,d,kind,seed) if kind=='fkm' else Bank(a,d,kind,seed)
         if kind=='identity':
             model.update=lambda x: None; model.retrieve=lambda q,k:q; model.bytes=lambda:0
         if model.bytes()>a.budget: raise ValueError(f'{kind}: budget too small ({model.bytes()} bytes)')
@@ -167,6 +236,9 @@ def run(a,x,seed):
         for i,v in enumerate(x,1):
             t=time.perf_counter(); model.update(v[None].to(a.device)); update_time+=time.perf_counter()-t
             if i not in checkpoints:continue
+            # Charge deferred FKM factorization to acquisition, not per-query time.
+            if kind=='fkm':
+                t=time.perf_counter(); model.prepare_retrieval(); update_time+=time.perf_counter()-t
             # Fixed query subset for each acquisition prefix; evaluate all if eval_limit=0.
             ix=torch.arange(i) if not a.eval_limit else torch.arange(min(i,a.eval_limit)) if i<=a.eval_limit else torch.cat([torch.arange(a.eval_limit//2),torch.randperm(i-a.eval_limit//2,generator=torch.Generator().manual_seed(seed+77))[:a.eval_limit-a.eval_limit//2]+a.eval_limit//2])
             ref=x[:i].to(a.device); target=x[ix]
@@ -187,7 +259,7 @@ def run(a,x,seed):
             tmp.replace(out/f'{kind}_{seed}.csv')
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--data',default='data/omniglot'); p.add_argument('--cache',default=None); p.add_argument('--out',default='results/omniglot_raw'); p.add_argument('--device',default='cpu'); p.add_argument('--models',nargs='+',default=['identity','knn','rbf','hopfield','hopfield_iter','local_rbf','fixed','allocation','one_step','energy','ae','ae_replay'],choices=['identity','knn','rbf','hopfield','hopfield_iter','local_rbf','fixed','allocation','one_step','energy','ae','ae_replay',*VARIANTS]); p.add_argument('--seeds',nargs='+',type=int,default=[0]); p.add_argument('--checkpoints',nargs='+',type=int,default=[100,500,1000,5000,10000]); p.add_argument('--noises',nargs='+',type=float,default=[0,.2,.5]); p.add_argument('--masks',nargs='+',type=float,default=[0,.25,.5]);
+    p=argparse.ArgumentParser(); p.add_argument('--data',default='data/omniglot'); p.add_argument('--cache',default=None); p.add_argument('--out',default='results/omniglot_raw'); p.add_argument('--device',default='cpu'); p.add_argument('--models',nargs='+',default=['identity','knn','rbf','hopfield','hopfield_iter','local_rbf','fixed','allocation','one_step','energy','ae','ae_replay'],choices=['identity','knn','rbf','hopfield','hopfield_iter','local_hopfield','fkm','local_rbf','fixed','allocation','one_step','energy','ae','ae_replay',*VARIANTS]); p.add_argument('--seeds',nargs='+',type=int,default=[0]); p.add_argument('--checkpoints',nargs='+',type=int,default=[100,500,1000,5000,10000]); p.add_argument('--noises',nargs='+',type=float,default=[0,.2,.5]); p.add_argument('--masks',nargs='+',type=float,default=[0,.25,.5]);
     for k,v in dict(memories=1000,dim=256,units=16,budget=262144,steps=8,eval_limit=500,eval_batch=16,extract_batch=64,threads=4,ae_width=256,warmup=100,neighbors=1,ae_updates=1,replay_batch=16).items():p.add_argument('--'+k.replace('_','-'),type=int,default=v)
     for k,v in dict(sigma=.25,novelty=2.,eta=.035,rho=.95,gamma=1.2,step_size=.1,center_eta=.05,lr=.01,train_noise=.2,train_mask=.25,replay_fraction=.5).items():p.add_argument('--'+k.replace('_','-'),type=float,default=v)
     p.add_argument('--coupling',type=float,default=1.0); p.add_argument('--ridge',type=float,default=0.5); p.add_argument('--reserve-coupling',action='store_true'); p.add_argument('--split',choices=['dev','test'],required=True); p.add_argument('--synthetic',action='store_true'); a=p.parse_args(); a.coupling_bytes=4*(a.dim*a.dim+a.dim) if a.reserve_coupling or 'energy_mnc' in a.models else 0;

@@ -215,18 +215,34 @@ def run(a,seed,mode,data,device,initial,bank_state):
               f'time={train_s+adapt_s:.1f}s',flush=True)
 
     torch.save(model.state_dict(),out/'final.pt'); torch.save(best_state,out/'best_val.pt'); (out/'checkpoint_metadata.json').write_text(json.dumps(dict(final_energy_ready=model.energy_ready,best_energy_ready=best_ready)))
-    tr=accuracy(model,x,y,a.batch_size); te=accuracy(model,xt,yt,a.batch_size)
+    return evaluate_best(a,seed,mode,data,device,out,best_state,best_ready,best_epoch,best,train_s,adapt_s)
+
+
+def evaluate_best(a,seed,mode,data,device,out,best_state,best_ready,best_epoch,best,train_s,adapt_s):
+    x,y,xv,yv,xt,yt=data
+    model=Net(a,mode!='mlp').to(device)
+    # Hebbian allocation changes buffer shapes; restore the checkpoint shapes first.
+    for i,b in enumerate(model.banks):
+        for name in ('centers','weights'):
+            setattr(b,name,torch.empty_like(best_state[f'banks.{i}.{name}'],device=device))
+    model.load_state_dict(best_state)
+    model.energy_ready=best_ready
+    model.eval()
+    tr=accuracy(model,x,y,a.batch_size); va=accuracy(model,xv,yv,a.batch_size); te=accuracy(model,xt,yt,a.batch_size)
+    if abs(va-best)>1e-6:
+        raise RuntimeError(f'Restored validation accuracy {va} differs from saved {best}')
     batch=xt[:a.batch_size]; times=[]
     with torch.no_grad():
         for i in range(25):
             sync(device); t=time.perf_counter(); model(batch); sync(device)
             if i>=5: times.append(time.perf_counter()-t)
-    minima=[v for counts in (minima_cache or []) for v in counts]
-    result=dict(seed=seed,mode=mode,train_acc=tr,val_acc=rows[-1]['val_acc'],test_acc=te,best_val_acc=best,best_val_epoch=best_epoch,train_seconds=train_s,adapt_seconds=adapt_s,total_training_seconds=train_s+adapt_s,inference_ms_per_sample=1000*float(np.median(times))/len(batch),active_centers=rows[-1]['active_centers'],detected_minima=sum(minima),minima_per_neuron_mean=float(np.mean(minima)) if minima else 0.,trainable_params=sum(p.numel() for p in model.parameters()),storage_bytes=sum(t.numel()*t.element_size() for t in model.state_dict().values()))
-    (out/'metrics.json').write_text(json.dumps(result,indent=2)); print(f'FINAL {mode} seed={seed} test={100*te:.2f}% centers={result["active_centers"]} minima={sum(minima)} time={train_s+adapt_s:.1f}s',flush=True); return result
+    minima=[v for b in model.banks for v in copy.deepcopy(b).cpu().count_minima()] if best_ready else []
+    result=dict(seed=seed,mode=mode,train_acc=tr,val_acc=va,test_acc=te,best_val_acc=best,best_val_epoch=best_epoch,train_seconds=train_s,adapt_seconds=adapt_s,total_training_seconds=train_s+adapt_s,inference_ms_per_sample=1000*float(np.median(times))/len(batch),active_centers=sum(int((b.weights>0).sum()) for b in model.banks) if best_ready else 0,detected_minima=sum(minima),minima_per_neuron_mean=float(np.mean(minima)) if minima else 0.,trainable_params=sum(p.numel() for p in model.parameters()),storage_bytes=sum(t.numel()*t.element_size() for t in model.state_dict().values()),evaluation_checkpoint="best_val",energy_ready=best_ready)
+    (out/'metrics.json').write_text(json.dumps(result,indent=2)); print(f'BEST VAL epoch={best_epoch} {mode} seed={seed} test={100*te:.2f}% centers={result["active_centers"]} minima={sum(minima)} time={train_s+adapt_s:.1f}s',flush=True); return result
 
 def main():
     p=argparse.ArgumentParser()
+    p.add_argument('--reevaluate',type=int,choices=[0,1],default=0)
     p.add_argument('--hebb-data-fraction',type=float,default=1.)
     p.add_argument('--num-classes',type=int,default=10)
     p.add_argument('--workers',type=int,default=1)
@@ -234,6 +250,10 @@ def main():
     for name,value in dict(epochs=50,warmup=5,batch_size=128,wells=4,max_basis=16,steps=8,hebb_epoch=10,hebb_interval=5,hebb_passes=1,hebb_samples=1000,init_samples=1024,threads=1,train_limit=0).items(): p.add_argument('--'+name.replace('_','-'),type=int,default=value)
     for name,value in dict(alpha=.25,lr=.001,strength=1.,sigma_ratio=.30,step_size=.20,gamma=.3,hebb_eta=.00005,rho=.95,novelty=4.,decay=.0001,max_weight=100.,initial_weight=.001).items(): p.add_argument('--'+name.replace('_','-'),type=float,default=value)
     p.add_argument('--seeds',default='0,1,2'); p.add_argument('--models',default='mlp,fixed,hebbian'); p.add_argument('--device',default='auto',choices=['auto','cpu','cuda','mps']); p.add_argument('--data',default='data'); p.add_argument('--out',default='results/fashion_energy_pilot'); a=p.parse_args()
+    if a.reevaluate:
+        saved=json.loads((Path(a.out)/'config.json').read_text())
+        saved.update(out=a.out,reevaluate=1,workers=1,sweep='none',device=a.device)
+        a=argparse.Namespace(**saved)
     if not 0<=a.warmup<a.epochs or a.gamma<=0 or a.strength<=0: p.error('Require 0 <= warmup < epochs and positive gamma/strength')
     if a.wells<2 or a.max_basis<a.wells or a.hebb_interval<1 or a.init_samples<a.wells: p.error('Invalid bank configuration')
     if not 0<a.hebb_data_fraction<=1 or not 2<=a.num_classes<=10 or a.workers<1: p.error('Invalid fraction, class count or workers')
@@ -243,7 +263,9 @@ def main():
     from torchvision.datasets import FashionMNIST
     train=FashionMNIST(a.data,train=True,download=True); test=FashionMNIST(a.data,train=False,download=True)
     xx=train.data.flatten(1).float()/255.; yy=train.targets; xt=test.data.flatten(1).float()/255.; yt=test.targets
-    root=Path(a.out); root.mkdir(parents=True,exist_ok=True); (root/'config.json').write_text(json.dumps(vars(a),indent=2)); results=[]
+    root=Path(a.out); root.mkdir(parents=True,exist_ok=True)
+    if not a.reevaluate: (root/'config.json').write_text(json.dumps(vars(a),indent=2))
+    results=[]
     for seed in map(int,a.seeds.split(',')):
         random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
         order=torch.randperm(len(yy),generator=torch.Generator().manual_seed(seed)); ti,vi=order[:50000],order[50000:]
@@ -259,9 +281,23 @@ def main():
         base=Net(a,False); initial=copy.deepcopy(base.state_dict()); bank_state=None
         for mode in a.models.split(','):
             if mode not in ('mlp','fixed','hebbian'): p.error('Unknown model '+mode)
-            results.append(run(a,seed,mode,data,device,initial,bank_state)); write_csv(root/'summary.csv',results)
+            if a.reevaluate:
+                out=root/f'seed_{seed}'/mode
+                if not all((out/name).is_file() for name in ('metrics.json','best_val.pt','checkpoint_metadata.json')): continue
+                old=json.loads((out/'metrics.json').read_text())
+                meta=json.loads((out/'checkpoint_metadata.json').read_text())
+                state=torch.load(out/'best_val.pt',map_location=device,weights_only=True)
+                backup=out/'metrics_final_original.json'
+                if not backup.exists() and old.get('evaluation_checkpoint')!='best_val': backup.write_text(json.dumps(old,indent=2))
+                results.append(evaluate_best(a,seed,mode,data,device,out,state,meta['best_energy_ready'],old['best_val_epoch'],old['best_val_acc'],old['train_seconds'],old['adapt_seconds']))
+            else:
+                results.append(run(a,seed,mode,data,device,initial,bank_state))
+            if results: write_csv(root/'summary.csv',results)
     for mode in a.models.split(','):
-        vals=[100*r['test_acc'] for r in results if r['mode']==mode]; print(f'{mode}: {np.mean(vals):.2f} +/- {np.std(vals,ddof=1) if len(vals)>1 else float("nan"):.2f}% (n={len(vals)})')
+        vals=[100*r['test_acc'] for r in results if r['mode']==mode]
+        if not vals: continue
+        sd=f'{np.std(vals,ddof=1):.2f}' if len(vals)>1 else 'N/A'
+        print(f'{mode}: {np.mean(vals):.2f} +/- {sd}% (n={len(vals)})',flush=True)
 def launch(a):
     import subprocess, sys, os
     from concurrent.futures import ThreadPoolExecutor

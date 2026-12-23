@@ -22,15 +22,25 @@ def collect(folder, epochs, seeds):
         with (path.parent/'history.csv').open() as f: hist = list(csv.DictReader(f))
         if not hist or int(hist[-1]['epoch']) != epochs:
             print(f'WARNING: skipping incomplete or mismatched run {path}'); continue
-        last = hist[-1]
+        if m.get('evaluation_checkpoint') != 'best_val':
+            print(f'WARNING: skipping run not reevaluated at best validation: {path}'); continue
+        epoch = int(m['best_val_epoch'])
+        selected = [r for r in hist if int(r['epoch']) == epoch]
+        if len(selected) != 1:
+            raise ValueError(f'Expected exactly one history row for epoch {epoch}: {path}')
+        last = selected[0]
+        if not math.isclose(float(last['val_acc']), float(m['val_acc']), abs_tol=1e-8):
+            raise ValueError(f'Validation accuracy mismatch: {path}')
+        if int(float(last['active_centers'])) != int(m['active_centers']):
+            raise ValueError(f'Active center mismatch: {path}')
         def total(row):
             return float(row['minima_l1'])+float(row['minima_l2'])
         initial = next((total(r) for r in hist if float(r['active_centers'])>0),None) if 'minima_l1' in last else None
         minima = float(m['detected_minima'])
         l1 = float(last['minima_l1']) if 'minima_l1' in last else None
         l2 = float(last['minima_l2']) if 'minima_l2' in last else None
-        if l1 is not None and l1+l2 != minima: print(f'WARNING: history/metrics minima mismatch: {path}')
-        runs[seed] = dict(seed=seed,train_pct=100*m['train_acc'],val_pct=100*m['val_acc'],test_pct=100*m['test_acc'],centers=m['active_centers'],initial_minima=initial,minima_l1=l1,minima_l2=l2,minima=minima,per_neuron=m['minima_per_neuron_mean'],reduction_pct=100*(1-minima/initial) if initial else None,seconds=m['total_training_seconds'])
+        if l1 is not None and l1+l2 != minima: raise ValueError(f'History/checkpoint minima mismatch: {path}')
+        runs[seed] = dict(seed=seed,best_val_epoch=epoch,train_pct=100*m['train_acc'],val_pct=100*m['val_acc'],test_pct=100*m['test_acc'],centers=m['active_centers'],initial_minima=initial,minima_l1=l1,minima_l2=l2,minima=minima,per_neuron=m['minima_per_neuron_mean'],reduction_pct=100*(1-minima/initial) if initial and float(last['active_centers'])>0 else None,seconds=m['total_training_seconds'])
     missing = sorted(set(seeds)-runs.keys())
     if missing: print(f'WARNING: {folder}: missing seeds {missing}')
     return list(runs.values())
@@ -54,7 +64,7 @@ def report(name, groups, out):
     md='| '+' | '.join(headers)+' |\n| '+' | '.join(['---']*len(headers))+' |\n'+'\n'.join('| '+' | '.join(r)+' |' for r in display)+'\n'
     (out/f'{name}.md').write_text(md); print('\n'+name+'\n'+md)
     write_csv(out/f'{name}_summary.csv',summary,list(summary[0]))
-    write_csv(out/f'{name}_per_seed.csv',raw,['setting','seed',*FIELDS])
+    write_csv(out/f'{name}_per_seed.csv',raw,['setting','seed','best_val_epoch',*FIELDS])
     # Compact LaTeX table, suitable for appendix; no resizing.
     keys=['test_pct','centers','minima_l1','minima_l2','minima','reduction_pct']
     lines=[r'\begin{table}[t]',r'\centering',r'\scriptsize',r'\begin{tabular}{lrrrrrr}',r'\toprule',r'Setting & Test (\%) & Centers & L1 & L2 & Minima & Reduction (\%) \\',r'\midrule']
@@ -63,12 +73,12 @@ def report(name, groups, out):
         for k in keys:
             m,s=r[k+'_mean'],r[k+'_sd']; cells.append(f'${m:.2f} \\pm {s:.2f}$' if s is not None else f'{m:.2f}' if m is not None else '--')
         lines.append(' & '.join(cells)+r' \\')
-    lines += [r'\bottomrule',r'\end{tabular}',r'\caption{'+name.replace('_',' ')+r'. Mean and sample standard deviation across available seeds.}',r'\end{table}']
+    lines += [r'\bottomrule',r'\end{tabular}',r'\caption{'+name.replace('_',' ')+r'. Best-validation checkpoints; mean and sample standard deviation across available seeds.}',r'\end{table}']
     (out/f'{name}.tex').write_text('\n'.join(lines)+'\n')
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--root',type=Path,default=Path('results/fashion_attractor_ablation')); p.add_argument('--reference',type=Path,default=Path('results/fashion_highdim_50epochs')); p.add_argument('--out',type=Path); p.add_argument('--epochs',type=int,default=50); p.add_argument('--seeds',default='0,1,2,3,4'); a=p.parse_args()
-    seeds=list(map(int,a.seeds.split(','))); out=a.out or a.root/'stats'; out.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser(); p.add_argument('--root',type=Path,default=Path('results/article/fashionmnist/attractor')); p.add_argument('--reference',type=Path,default=Path('results/article/fashionmnist/steps/T_16')); p.add_argument('--out',type=Path); p.add_argument('--epochs',type=int,default=50); p.add_argument('--seeds',default='0,1,2,3,4'); a=p.parse_args()
+    seeds=list(map(int,a.seeds.split(','))); out=a.out or Path('results/article/fashionmnist/tables/attractor'); out.mkdir(parents=True,exist_ok=True)
     ref=collect(a.reference,a.epochs,seeds)
     fractions=[(f'{int(f*100)}%',collect(a.root/'fraction'/f'fraction_{f}',a.epochs,seeds)) for f in (.1,.2,.4,.8)]+[('100%',ref)]
     classes=[(str(k),collect(a.root/'classes'/f'classes_{k}',a.epochs,seeds)) for k in (2,4,6,8)]+[('10',ref)]
