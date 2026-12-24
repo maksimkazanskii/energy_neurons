@@ -273,8 +273,6 @@ def main():
                       label='Learned energy minimum')]
     fig.legend(handles=handles, loc='lower center', bbox_to_anchor=(.48, .012),
                ncol=2, frameon=False, fontsize=10)
-    fig.suptitle(f'Energy neurons: attractor capacity under Hebbian mixing (σ = {a.sigma:g})',
-                 fontsize=14)
     fig.savefig(out/'figure_rho_capacity.png', dpi=240, bbox_inches='tight')
     fig.savefig(out/'figure_rho_capacity.pdf', bbox_inches='tight')
     plt.close(fig)

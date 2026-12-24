@@ -111,6 +111,26 @@ def main():
         for ext in ('pdf','png'):
             path=a.out/f'{name}.{ext}'
             fig.savefig(path,dpi=300,bbox_inches='tight'); print('Saved:',path)
+        panels = {'spirals_steps': 'a', 'spirals_latency': 'b'}
+
+        if name in panels:
+            letter = panels[name]
+
+            fig.axes[0].set_title(
+                f"({letter})",
+                loc="left",
+                fontsize=13,
+                fontweight="bold",
+                pad=8,
+            )
+
+            fig.tight_layout(rect=(0, 0.15, 1, 1))
+
+            for ext in ("pdf", "png"):
+                path = a.out / f"{name}_{letter}.{ext}"
+                fig.savefig(path, dpi=300)
+                print(f"Saved: {path}")
+
         plt.close(fig)
     kinds=('alpha','steps','latency')
     for kind in kinds:

@@ -364,7 +364,7 @@ sed -n '1,200p' src/article_experiments/cifar100_final/run_cifar100_d4_full.sh
 
 After adapting any machine-specific paths, select the tuning, full-run, mechanism, or transfer launcher appropriate for your experiment. Generate the tuned configurations before using any runner that expects their outputs. Run both datasets' reference and sweep experiments before creating the final cross-dataset figures and tables. Do not mix earlier tuning configurations or results with the final reference experiments.
 
-Inspect these launch scripts before execution to check dataset locations, output directories, environment paths and the intended configuration. See also the [CIFAR-100 experiment README](src/article_experiments/cifar100_final/README.md).
+Inspect these launch scripts before execution to check dataset locations, output directories, environment paths and the intended configuration. See also the [CIFAR-100 experiment README](src/article_experiments/cifar100_final_legacy/README.md).
 
 The manuscript uses instance retrieval rather than classification accuracy in these experiments. Retrieval is evaluated by nearest-neighbor matching against a gallery of previously observed clean images. The gallery is used only during evaluation and is excluded from the persistent memory budget for all methods, including Identity.
 

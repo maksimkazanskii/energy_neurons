@@ -193,12 +193,39 @@ def save_figure(fig, out, name):
 
     fig.tight_layout()
 
+    # Save the original figure.
     for ext in ["pdf", "png"]:
-
         fig.savefig(
             out / f"{name}.{ext}",
             dpi=300,
             bbox_inches="tight",
+        )
+
+    # Save an additional version for the main manuscript.
+    panels = {
+        "sequential_retrieval": "a",
+        "bandwidth_capacity": "b",
+        "noise_retrieval": "c",
+    }
+
+    if name in panels:
+        letter = panels[name]
+
+        fig.axes[0].set_title(
+            f"({letter})",
+            loc="left",
+            fontweight="bold",
+            fontsize=13,
+            pad=8,
+        )
+
+        fig.tight_layout()
+
+        for ext in ["pdf", "png"]:
+            fig.savefig(
+                out / f"{name}_{letter}.{ext}",
+                dpi=300,
+                bbox_inches="tight",
             )
 
     plt.close(fig)
@@ -581,6 +608,65 @@ def create_noise_table(stats, out):
 # Experiment 2: Gaussian bandwidth
 # ============================================================
 
+
+def plot_bandwidth_capacity(stats, out):
+
+    sub = stats[stats.model == "hebbian"].sort_values("sigma")
+    x = sub["sigma"].to_numpy(dtype=float)
+
+    fig, ax = plt.subplots(figsize=(5.4, 3.8))
+
+    metrics = [
+        ("centers", "Allocated components",
+         COLORS["fixed"], "--", 2.0),
+        ("minima", "Detected attractors",
+         COLORS["hebbian"], "-", 2.0),
+        ("stable_retrieval", "Stable retrieval",
+         "#756bb1", "-.", 1.0),
+    ]
+
+    for metric, label, color, linestyle, scale in metrics:
+
+        mean = sub[f"{metric}_mean"].to_numpy(dtype=float) * scale
+        sd = sub[f"{metric}_std"].to_numpy(dtype=float) * scale
+
+        ax.plot(
+            x, mean,
+            marker="o",
+            linestyle=linestyle,
+            color=color,
+            alpha=LINE_ALPHA,
+            linewidth=LINE_WIDTH,
+            markersize=MARKER_SIZE,
+            label=label,
+            zorder=3,
+        )
+
+        ax.fill_between(
+            x,
+            np.clip(mean - sd, 0, 100),
+            np.clip(mean + sd, 0, 100),
+            color=color,
+            alpha=FILL_ALPHA,
+            linewidth=0,
+            zorder=2,
+        )
+
+    ax.set_xlabel(r"Gaussian bandwidth $\sigma$")
+    ax.set_ylabel("Percentage of introduced memories (%)")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{v:.2f}" for v in x])
+    ax.set_ylim(0, 105)
+
+    ax.grid(alpha=0.18, linewidth=0.7)
+    ax.set_axisbelow(True)
+    ax.tick_params(labelsize=10, length=3)
+    ax.legend(frameon=False, loc="best", fontsize=9)
+
+    save_figure(fig, out, "bandwidth_capacity")
+
+
 def bandwidth_experiment(root, out):
 
     raw, stats = load_sweep(
@@ -604,6 +690,8 @@ def bandwidth_experiment(root, out):
         out=out,
         name="bandwidth_retrieval",
     )
+
+    plot_bandwidth_capacity(stats, out)
 
     create_bandwidth_table(
         stats,

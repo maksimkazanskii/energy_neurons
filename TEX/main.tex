@@ -309,8 +309,11 @@ iteration
 	}.
 	\label{eq:main_fixed_point}
 \end{equation}
-Starting from $z^{(0)}=u$, we perform $T$
-iterations or relax until convergence.
+Starting from $z^{(0)}=u$, relaxation can be
+performed using $T$ fixed-point iterations or
+numerical minimization of the conditioned energy.
+The specific relaxation procedures are described
+in the corresponding experimental protocols.
 For fixed energy parameters and a positive
 denominator, each iteration satisfies
 \begin{equation}
@@ -336,10 +339,12 @@ stability under autonomous gradient flow is
 The superposition of Gaussian components can
 produce multiple attractors, but neighboring
 components may also merge into a common minimum.
-We therefore distinguish allocated components,
-stable attractors (structural memory capacity),
-and reliably retrievable memories (functional
-memory capacity).
+We therefore distinguish three measures of capacity:
+structural capacity, defined by the number of allocated
+Gaussian components; attractor capacity, defined by
+the number of distinct stable attractors; and functional
+memory capacity, defined by the number of reliably
+retrievable memories under specified perturbations.
 
 The mathematical formulation, stability analysis,
 and energy descent proof are provided in
@@ -520,8 +525,9 @@ memories from sequential observations without labels,
 task boundaries, replay, or backpropagation, under
 a fixed persistent storage budget.
 
-Each observation $u\in\mathbb{R}^d$ is partitioned
-into $L$ disjoint blocks of dimension $p=d/L$.
+Each observation $\mathbf{u}\in\mathbb{R}^d$
+is partitioned into $M$ disjoint blocks of
+dimension $p=d/M$.
 Each neuron independently acquires and retrieves
 memories within its block, and reconstructed blocks
 are concatenated. Storage is distributed equally
@@ -644,25 +650,21 @@ the neuron exhausts its 361-component budget at
 $d\geq8$, while retrieval deteriorates with increasing
 dimensionality. The adaptive configuration retrieves
 all 50 memories at $d=32$--$512$ using only 50 components,
-but offers no consistent advantage at $d=4$--$8$
-(Table~\ref{tab:en_main_continual}).
+but offers no consistent retrieval advantage at
+$d=4$--$8$ (Table~\ref{tab:en_main_continual}).
 At $d=128$--$512$, the fixed configuration achieves
-100\% survival of previous retrieval states between
-the final two learning stages despite zero retrieval
-accuracy.
-Even with perfect retrieval at the reference noise
-level, the adaptive configuration's conditional noise
-tolerance $\epsilon_{50}$, defined as the relative
-perturbation at which retrieval of exclusively
-represented memories falls to 50\%, decreases from
-$0.929$ at $d=128$ to $0.450$ at $d=512$.
-These findings show that attractor survival does not
-guarantee memory accessibility, and that perfect
-retrieval at a fixed noise level can conceal declining
-robustness with dimensionality.
-The full experimental protocol and additional results
-are provided in Appendix~\ref{sec:continual_learning}.
-
+100\% survival of previous retrieval states despite
+zero retrieval accuracy.
+Although the adaptive configuration maintains perfect
+retrieval at the reference perturbation level,
+its conditional noise tolerance $\epsilon_{50}$
+peaks at $1.504$ at $d=64$ and decreases to $0.674$
+at $d=512$.
+Thus, survival of previous retrieval states does
+not guarantee memory accessibility, and perfect
+retrieval at a fixed perturbation level can conceal
+substantial differences in robustness
+(Appendix~\ref{sec:continual_learning}).
 \begin{table*}[t]
 	\centering
 	\caption{Sequential acquisition of 50 synthetic
@@ -671,8 +673,10 @@ are provided in Appendix~\ref{sec:continual_learning}.
 		dimension-dependent bandwidth and noise-aware allocation.
 		Retrieval is evaluated at a relative perturbation
 		of $0.2$, normalized by the median nearest-neighbor
-		memory distance. Survival measures attractor retention
-		between the final two learning stages.
+		memory distance. Survival measures the percentage
+		of previous retrieval states that relax to stable
+		minima within the displacement tolerance between
+		the final two learning stages.
 		$\epsilon_{50}$ denotes the relative perturbation
 		at which conditional retrieval of exclusively
 		represented memories falls to 50\%.
@@ -701,42 +705,42 @@ are provided in Appendix~\ref{sec:continual_learning}.
 			& $123.8\pm8.8$ & $52.0\pm0.7$
 			& $99.8\pm0.2$ & $89.6\pm3.4$
 			& $96.9\pm3.7$ & $93.8\pm3.3$
-			& $\mathrm{TBD}$ & $\mathrm{TBD}$ \\
+			& $0.889\pm0.024$ & $0.800\pm0.014$ \\
 			8
 			& $361.0\pm0.0$ & $50.0\pm0.0$
 			& $88.8\pm6.4$ & $90.0\pm4.5$
 			& $100.0\pm0.0$ & $96.0\pm2.4$
-			& $\mathrm{TBD}$ & $\mathrm{TBD}$ \\
+			& $0.863\pm0.026$ & $1.326\pm0.059$ \\
 			16
 			& $361.0\pm0.0$ & $50.0\pm0.0$
 			& $10.0\pm0.0$ & $81.6\pm15.4$
 			& $100.0\pm0.0$ & $91.1\pm5.7$
-			& $\mathrm{TBD}$ & $\mathrm{TBD}$ \\
+			& $0.750\pm0.000$ & $1.389\pm0.049$ \\
 			32
 			& $361.0\pm0.0$ & $50.0\pm0.0$
 			& $10.0\pm0.0$ & $100.0\pm0.0$
 			& $100.0\pm0.0$ & $99.1\pm1.2$
-			& $\mathrm{TBD}$ & $\mathrm{TBD}$ \\
+			& $0.724\pm0.018$ & $1.441\pm0.012$ \\
 			64
 			& $361.0\pm0.0$ & $50.0\pm0.0$
 			& $10.0\pm0.0$ & $100.0\pm0.0$
 			& $100.0\pm0.0$ & $100.0\pm0.0$
-			& $\mathrm{TBD}$ & $\mathrm{TBD}$ \\
+			& $0.350\pm0.000$ & $1.504\pm0.004$ \\
 			128
 			& $361.0\pm0.0$ & $50.0\pm0.0$
 			& $0.0\pm0.0$ & $100.0\pm0.0$
 			& $100.0\pm0.0$ & $100.0\pm0.0$
-			& -- & $0.929$ \\
+			& -- & $1.438\pm0.015$ \\
 			256
 			& $361.0\pm0.0$ & $50.0\pm0.0$
 			& $0.0\pm0.0$ & $100.0\pm0.0$
 			& $100.0\pm0.0$ & $100.0\pm0.0$
-			& -- & $\mathrm{TBD}$ \\
+			& -- & $0.682\pm0.015$ \\
 			512
 			& $361.0\pm0.0$ & $50.0\pm0.0$
 			& $0.0\pm0.0$ & $100.0\pm0.0$
 			& $100.0\pm0.0$ & $100.0\pm0.0$
-			& -- & $0.450$ \\
+			& -- & $0.674\pm0.014$ \\
 			\bottomrule
 		\end{tabular}
 	\end{adjustbox}
@@ -798,13 +802,13 @@ robustness of exclusively represented memories decreases
 \begin{figure*}[t]
 	\centering
 	\includegraphics[width=0.32\textwidth]
-	{figures/sequential_retrieval.png}
+	{figures/sequential_retrieval_a.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/bandwidth_capacity.png}
+	{figures/bandwidth_capacity_b.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/noise_retrieval.png}
+	{figures/noise_retrieval_c.png}
 	\caption{Associative memory within individual Energy
 		Neurons using natural-image representations.
 		(a) Sequential retrieval with fixed and adaptive
@@ -816,8 +820,11 @@ robustness of exclusively represented memories decreases
 		(c) Stable retrieval accuracy as a function of
 		perturbation magnitude, with a noise-dependent
 		novelty threshold for the adaptive neuron.
-		Curves and shaded regions show means and standard
-		deviations over five seeds.}
+		Curves show means and shaded regions indicate
+		one standard deviation over ten seeds in (a,b)
+		and five seeds in (c), except for the gray band
+		in (b), which indicates the range of mean MLP
+		inference times across network widths.}
 	\label{fig:en_main_single}
 \end{figure*}
 
@@ -921,21 +928,22 @@ in classification efficiency.
 \begin{figure*}[t]
 	\centering
 	\includegraphics[width=0.32\textwidth]
-	{figures/spirals_steps.png}
+	{figures/spirals_steps_a.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/spirals_latency.png}
+	{figures/spirals_latency_b.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/fashion_class_count.png}
+	{figures/fashion_class_count_c.png}
 	\caption{Integration of local plasticity with backpropagation.
 		(a) Two Spirals test accuracy and
 		(b) inference time per sample as functions of
-		relaxation depth for widths 4, 6, 8, and 10.
+		relaxation depth for widths 4, 6, 8, and 10
+		at $\alpha=1$.
 		Dotted lines indicate MLP baselines.
 		(c) Number of detected minima across both
 		Fashion-MNIST energy layers as a function of
-		class count for Hebbian EN.
+		class count for Hebbian EN ($T=8$, $\alpha=0.25$).
 		Curves and shaded regions show means and
 		standard deviations over ten seeds in (a,b)
 		and five seeds in (c).}
@@ -1115,10 +1123,10 @@ while increasing evaluation time
 	{figures/omniglot_noise.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/cifar100_noise.png}
+	{figures/cifar100_noise_b.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/mechanism_c_omniglot_steps_evaluation_ms.png}
+	{figures/mechanism_c_omniglot_steps_evaluation_ms_aligned.png}
 	\caption{Distributed associative memory under storage
 		constraints.
 		(a,b) Instance retrieval accuracy versus additive
@@ -1584,7 +1592,7 @@ where $M$ denotes the current number of Gaussian
 components, $c_j\in\mathbb{R}^{d}$ denotes the center
 of the $j$-th Gaussian basis function,
 $\sigma>0$ is the Gaussian bandwidth,
-$\kappa>0$ controls quadratic confinement,
+$\kappa\geq0$ controls quadratic confinement,
 and $w_j\geq0$ is the corresponding
 learnable basis strength. The number of components $M$ may be fixed
 or dynamically increased through novelty-driven
@@ -2180,23 +2188,22 @@ in a two-dimensional Energy Neuron.
 \begin{figure*}[!b]
 	\centering
 	\includegraphics[width=0.95\textwidth]
-	{figures/figure1_rho_evolution.png}
-\caption{
-	Two-dimensional attractor formation under Hebbian
-	mixing ($\sigma=0.22$).
+	{figures/figure_rho_capacity.png}
+\caption{Two-dimensional attractor formation under
+	Hebbian mixing ($\sigma=0.22$).
 	Columns correspond to memory loads
 	$G\in\{5,10,20,40\}$, while rows vary the mixing
-	coefficient $\rho\in\{0,0.5,0.8,0.9,1.0\}$.
-	Red crosses indicate target memories, and red
-	dots denote detected stable minima.
+	coefficient $\rho\in\{0,0.5,0.8,0.9,1\}$.
+	Red crosses indicate target memories, and cyan
+	circles denote detected stable minima.
 	Darker regions correspond to lower relative
 	autonomous energy.
 	At low memory loads, distinct attractors form
 	across all tested values of $\rho$.
 	At higher memory loads, larger values of $\rho$
-	generally lead to more distinct minima, with
-	36 detected minima for $G=40$ at $\rho=1$.
-}
+	increase the number of detected minima, reaching
+	36 for $G=40$ at $\rho=1$. Results are shown
+	for a single random seed.}
 	\label{fig:app_2d_capacity}
 \end{figure*}
 \paragraph{Experimental setup.}
@@ -2303,12 +2310,16 @@ and report their median.
 \paragraph{Effect of Hebbian mixing.}
 Figure~\ref{fig:app_2d_capacity} shows the learned
 energy landscapes for different values of $\rho$
-at fixed Gaussian width $\sigma=0.22$.
-At low memory loads, distinct attractors generally
-form near the target memories.
-At higher memory loads, smaller values of $\rho$
-produce fewer distinct minima, whereas larger
-values help preserve individual energy wells.
+at fixed Gaussian bandwidth $\sigma=0.22$.
+At low memory loads ($G=5,10$), the number of
+detected minima matches the number of target
+memories across all tested mixing coefficients.
+At higher memory loads, increasing $\rho$
+increases the number of detected minima from
+16 to 20 for $G=20$ and from 17 to 36 for $G=40$.
+These results illustrate how Hebbian mixing
+influences attractor formation under increasing
+memory load.
 \begin{table*}[t]
 	\centering
 	\caption{
@@ -2536,12 +2547,13 @@ retrievable memories, while memories that retain
 uniquely assigned attractors remain relatively
 robust to noise.
 
-Figure~\ref{fig:sigma_sweep_1x3} shows that at larger
-$\sigma$, the number of detected minima depends less
-on memory load (a), while $\epsilon_{50}$ generally
-decreases with memory load (c).
-The dependence of $\epsilon_{50}$ on $\sigma$ is
-not monotonic.
+Figure~\ref{fig:sigma_sweep_1x3} shows that
+increasing $\sigma$ reduces the number of detected
+minima, particularly at higher memory loads (a),
+and decreases retrieval accuracy (b).
+Conditional noise tolerance $\epsilon_{50}$
+generally decreases with increasing memory load (c),
+while its dependence on $\sigma$ is not monotonic.
 At larger $\sigma$, neighboring Gaussian components
 overlap more strongly, which may explain the merging
 of energy wells. At $G=20$ and $\rho=0.95$, $\epsilon_{50}$
@@ -2919,9 +2931,10 @@ at $d=512$.
     	$\sigma$ at fixed $N=20$.
     	Dimensionality varies from $d=2$ to $d=512$,
     	with consistent colors across panels.
-    	Higher-dimensional representations exhibit approximately
-    	linear attractor scaling, higher retrieval accuracy,
-    	and greater tolerance to Gaussian overlap.
+    	Higher-dimensional representations exhibit
+    	approximately linear attractor scaling and
+    	maintain high retrieval accuracy over a
+    	broader range of Gaussian widths.
     	Curves show means across five independent runs;
     	shaded regions indicate one standard deviation.
     }
@@ -2967,6 +2980,22 @@ The central challenge is preserving existing attractors
 as new memories modify the shared energy landscape
 \citep{hopfield1982}.
 \paragraph{Experimental setup.}
+Each neuron starts without Gaussian components
+($M_0=0$), with a maximum basis budget of
+$M_{\max}=361$. We use $\rho=0.95$, $\eta=0.035$,
+$\kappa=0.12$, $\gamma=1.2$, $\lambda=0$,
+$\nu=1.5$, and $w_{\mathrm{init}}=0.05$.
+
+State relaxation is implemented using L-BFGS-B
+with analytical energy gradients, coordinate bounds
+of $[-2.3,2.3]$, and a maximum of 65 iterations
+per relaxation phase.
+Retrieval consists of conditioned relaxation
+followed by autonomous relaxation.
+
+After each task, we evaluate retrieval of all
+previously introduced patterns without providing
+task identity.
 We consider $T=10$ sequential tasks, each introducing
 $K=5$ new patterns ($50$ memories in total), with
 $d\in\{4,8,16,32,64,128,256,512\}$.
@@ -3268,32 +3297,35 @@ The adaptive configuration, however, maintains
 successful retrieval at higher dimensions.
 \paragraph{Dimensional scaling of the energy landscape.}
 Figure~\ref{fig:sigma_continual} shows how retrieval,
-energy barriers, and perturbation robustness vary
-with dimensionality. Consistent with
+estimated energy barriers, and perturbation robustness
+vary with dimensionality. Consistent with
 Table~\ref{tab:continual_memory}, the retrieval curves
 in Fig.~\ref{fig:sigma_continual}(a) show similar
 performance at low dimensions and a clear advantage
 of the adaptive configuration at higher dimensions.
 
 Figure~\ref{fig:sigma_continual}(b) characterizes
-the energetic separation between learned minima
+the energetic separation between detected minima
 using a path-based barrier proxy, while
 Fig.~\ref{fig:sigma_continual}(c) measures
-the perturbation tolerance of exclusive memory
-attractors.
-Although the adaptive configuration achieves
-perfect retrieval at $\epsilon=0.2$ for $d\geq32$,
-its perturbation tolerance decreases at higher
-dimensions, with $\epsilon_{50}$ falling from
-$0.929$ at $d=128$ to $0.450$ at $d=512$.
-Thus, preserving distinct attractors does not
-necessarily preserve their accessibility under
-perturbations.
+the conditional perturbation tolerance of
+exclusively represented memories.
 
-These results show that adapting the Gaussian width
-and allocation threshold to dimensionality and noise
-can dramatically improve memory retrieval.
+For the adaptive configuration, $\epsilon_{50}$
+increases from $0.800\pm0.014$ at $d=4$ to
+$1.504\pm0.004$ at $d=64$, before decreasing to
+$0.674\pm0.014$ at $d=512$.
+Despite perfect retrieval at $\epsilon=0.2$ for
+$d\geq32$, conditional perturbation tolerance
+therefore varies substantially with dimensionality.
+The fixed configuration exhibits declining
+robustness and has no exclusively represented
+memories at $d\geq128$, leaving $\epsilon_{50}$
+undefined.
 
+These results show that adapting Gaussian bandwidth
+and the allocation threshold to dimensionality and
+noise can substantially improve memory retrieval.
 \paragraph{Hessian spectrum and local curvature.}
 
 As a complementary analysis, we examine the local
@@ -3408,8 +3440,16 @@ memory performance.
 \paragraph{Basin-of-attraction robustness.}
 Using the fixed and adaptive configurations from
 the preceding continual memory experiment, we
-evaluate retrieval robustness after ten sequential
-tasks. Each target memory $x_i\in\mathbb{R}^d$
+perform a complementary robustness evaluation
+after ten sequential tasks.
+Unlike the preceding retrieval analysis, which
+combines input-conditioned and autonomous
+relaxation, this experiment uses autonomous
+relaxation directly from perturbed memories.
+It therefore characterizes recovery within the
+learned energy landscape without input conditioning.
+
+Each target memory $x_i\in\mathbb{R}^d$
 is perturbed along a random unit direction $u$:
 \begin{equation}
 	\tilde{x}_i=x_i+\epsilon\Delta u,
@@ -3421,26 +3461,44 @@ nearest-neighbor distance between target memories,
 and $\epsilon$ determines the relative perturbation
 magnitude. We consider
 $\epsilon\in\{0,0.05,0.10,0.15,0.20,0.30,
-0.40,0.50,0.75,1.0\}$, sampling 20 directions per
-memory and perturbation level, shared across
-configurations.
-Retrieval succeeds if relaxation returns to the
-corresponding exclusive attractor.
+0.40,0.50,0.75,1.0\}$, using 20 random directions
+per memory, shared across configurations and
+perturbation levels.
+
+Clean relaxation endpoints with gradient norm
+below or equal to $10^{-4}$ are grouped using a
+distance-based merging tolerance. A memory is
+considered exclusively represented if it is the
+only memory assigned to its group.
+Recovery succeeds if autonomous relaxation from
+the perturbed cue returns to within the merging
+tolerance of the corresponding clean endpoint.
 
 At each $\epsilon$, recovery is averaged over all
-50 target memories and sampled directions.
+50 target memories and sampled directions,
+counting memories without exclusive endpoints
+as retrieval failures.
 We integrate the resulting recovery curve over
 $\epsilon\in[0,1]$ to obtain the normalized AUC.
 We also report $\epsilon_{50}$, the first $50\%$
 crossing of the recovery curve restricted to
-exclusive memories. Both metrics are computed
-per seed and reported as mean $\pm$ standard deviation.
+exclusively represented memories.
+Both metrics are computed per seed and reported
+as mean $\pm$ standard deviation.
+Because the relaxation procedure, recovery
+criterion, and perturbation sampling differ
+from those in Appendix~\ref{sec:continual_learning},
+the resulting $\epsilon_{50}$ estimates are
+reported separately.
 
 Table~\ref{tab:basin_robustness} shows that the
-adaptive configuration is more robust to perturbations
-at $d\geq16$. The AUC is highest at $d=32$ and $64$
-and decreases at higher dimensions.
-
+adaptive configuration achieves substantially
+higher recovery AUC at $d\geq16$.
+Its AUC is highest at $d=32$ and $64$ and
+decreases at higher dimensions.
+Thus, perfect conditioned retrieval at the
+reference perturbation level does not necessarily
+imply equally robust autonomous recovery.
 
 
 \begin{table}[b]
@@ -3658,15 +3716,16 @@ We compare two configurations:
 	\item \textbf{Fixed:} The initial Gaussian centers
 	and weights remain unchanged throughout learning.
 	
-	\item \textbf{Hebbian:} New Gaussian centers are
-	allocated in response to novel inputs
+\item \textbf{Hebbian:} New Gaussian centers are
+allocated in response to novel inputs, and their
+weights are updated through local Hebbian plasticity.
 \end{itemize}
 
 Let $M$ denote the number of allocated Gaussian
 components, with centers $c_j\in\mathbb{R}^d$ and
 weights $w_j$, $j=1,\ldots,M$.
-by resource-allocating networks
-\citep{platt1991resource},
+Following the principle of resource-allocating
+networks \citep{platt1991resource},
 a new Gaussian component centered at the input $u_i$
 is allocated in the Hebbian configuration if
 \begin{equation}
@@ -3879,7 +3938,54 @@ At $\epsilon=0.60$, retrieval accuracy decreases
 to $61.2\pm6.9\%$, accompanied by a reduction in
 both the number of allocated components and detected
 stable attractors to $30.6\pm3.4$.
-
+\begin{figure*}[t]
+	\centering
+	\begin{subfigure}[t]{0.325\textwidth}
+		\centering
+		\includegraphics[width=\linewidth,draft=false]
+		{figures/sequential_retrieval.png}
+		\caption{Sequential memory acquisition.}
+		\label{fig:natural_memory_sequential}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[t]{0.325\textwidth}
+		\centering
+		\includegraphics[width=\linewidth,draft=false]
+		{figures/bandwidth_retrieval.png}
+		\caption{Bandwidth sensitivity.}
+		\label{fig:natural_memory_bandwidth}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[t]{0.325\textwidth}
+		\centering
+		\includegraphics[width=\linewidth,draft=false]
+		{figures/noise_retrieval.png}
+		\caption{Perturbation sensitivity.}
+		\label{fig:natural_memory_noise}
+	\end{subfigure}
+	\caption{
+		Continual associative memory in natural CIFAR-100
+		representation space.
+		(a) Sequential acquisition of memories without replay
+		at $\sigma=0.15$ and $\epsilon=0.06$.
+		The adaptive energy landscape maintains perfect
+		stable retrieval throughout all acquisition stages.
+		(b) Sensitivity to Gaussian bandwidth $\sigma$
+		at $N=50$ and $\epsilon=0.06$, revealing a sharp
+		reduction in retrieval accuracy associated with
+		the loss of distinct stable attractors.
+		(c) Sensitivity to perturbation magnitude $\epsilon$
+		at $N=50$ and $\sigma=0.15$, revealing a transition
+		from successful memory acquisition to suppressed
+		component allocation.
+		Perturbation magnitude controls both training and
+		retrieval noise and the novelty threshold.
+		Solid lines represent means, and shaded regions
+		indicate one standard deviation across five
+		independent seeds.
+	}
+	\label{fig:natural_representation_memory}
+\end{figure*}
 For all tested perturbation magnitudes
 $\epsilon\geq0.80$, the Hebbian configuration
 retains only its five initial components and stable
@@ -3923,54 +4029,7 @@ retrievable memories depends on both component
 allocation and the formation of distinct stable
 attractors. This explains why structural and
 functional memory capacities need not coincide.
-\begin{figure*}[t]
-    \centering
-    \begin{subfigure}[t]{0.325\textwidth}
-        \centering
-        \includegraphics[width=\linewidth,draft=false]
-        {figures/sequential_retrieval.png}
-        \caption{Sequential memory acquisition.}
-        \label{fig:natural_memory_sequential}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.325\textwidth}
-        \centering
-        \includegraphics[width=\linewidth,draft=false]
-        {figures/bandwidth_retrieval.png}
-        \caption{Bandwidth sensitivity.}
-        \label{fig:natural_memory_bandwidth}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.325\textwidth}
-        \centering
-        \includegraphics[width=\linewidth,draft=false]
-        {figures/noise_retrieval.png}
-        \caption{Perturbation sensitivity.}
-        \label{fig:natural_memory_noise}
-    \end{subfigure}
-    \caption{
-        Continual associative memory in natural CIFAR-100
-        representation space.
-        (a) Sequential acquisition of memories without replay
-        at $\sigma=0.15$ and $\epsilon=0.06$.
-        The adaptive energy landscape maintains perfect
-        stable retrieval throughout all acquisition stages.
-        (b) Sensitivity to Gaussian bandwidth $\sigma$
-        at $N=50$ and $\epsilon=0.06$, revealing a sharp
-        reduction in retrieval accuracy associated with
-        the loss of distinct stable attractors.
-        (c) Sensitivity to perturbation magnitude $\epsilon$
-        at $N=50$ and $\sigma=0.15$, revealing a transition
-        from successful memory acquisition to suppressed
-        component allocation.
-        Perturbation magnitude controls both training and
-        retrieval noise and the novelty threshold.
-        Solid lines represent means, and shaded regions
-        indicate one standard deviation across five
-        independent seeds.
-    }
-    \label{fig:natural_representation_memory}
-\end{figure*}
+
 
 \clearpage
 \section{Multi-neuron Architecture for Classification}
@@ -4331,6 +4390,9 @@ that of the corresponding MLPs.
 
 
 \begingroup
+\setlength{\intextsep}{6pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\floatsep}{6pt}
 
 % ============================================================
 % ARCHITECTURAL COMPARISON
@@ -4481,6 +4543,102 @@ that of the corresponding MLPs.
 	\end{minipage}
 \end{table}
 
+\begin{table}[H]
+	\centering
+	\caption{
+		Effect of the energy coupling coefficient $\alpha$
+		on Two Spirals classification ($T=32$, $M_0=4$).
+		The case $\alpha=0$ corresponds to the MLP reference,
+		while $\alpha=1$ removes the residual bypass.
+		Test accuracy (\%) is reported as mean $\pm$ standard
+		deviation over ten seeds, with the highest mean
+		in each column highlighted in bold.
+	}
+	\label{tab:spirals_alpha}
+	\scriptsize
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{1.2}
+	
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{c*{8}{c}}
+			\toprule
+			& \multicolumn{2}{c}{$N=4$}
+			& \multicolumn{2}{c}{$N=6$}
+			& \multicolumn{2}{c}{$N=8$}
+			& \multicolumn{2}{c}{$N=10$} \\
+			\cmidrule(lr){2-3}
+			\cmidrule(lr){4-5}
+			\cmidrule(lr){6-7}
+			\cmidrule(lr){8-9}
+			$\alpha$
+			& Fixed & Hebbian
+			& Fixed & Hebbian
+			& Fixed & Hebbian
+			& Fixed & Hebbian \\
+			\midrule
+			
+			0.00
+			& \multicolumn{2}{c}{$67.56 \pm 3.61$}
+			& \multicolumn{2}{c}{$75.71 \pm 8.89$}
+			& \multicolumn{2}{c}{$86.90 \pm 12.88$}
+			& \multicolumn{2}{c}{$91.56 \pm 8.74$} \\
+			\midrule
+			
+			0.10
+			& $67.32 \pm 3.94$
+			& $67.52 \pm 3.86$
+			& $76.31 \pm 8.37$
+			& $76.25 \pm 7.90$
+			& $88.21 \pm 11.51$
+			& $88.24 \pm 11.47$
+			& $\mathbf{91.58 \pm 8.38}$
+			& $91.58 \pm 8.45$ \\
+			
+			0.25
+			& $68.76 \pm 3.77$
+			& $68.40 \pm 4.08$
+			& $77.90 \pm 6.89$
+			& $76.28 \pm 8.39$
+			& $89.48 \pm 8.53$
+			& $88.84 \pm 9.64$
+			& $91.25 \pm 8.25$
+			& $91.35 \pm 8.00$ \\
+			
+			0.50
+			& $72.89 \pm 4.35$
+			& $71.40 \pm 4.44$
+			& $81.81 \pm 9.34$
+			& $81.11 \pm 9.34$
+			& $\mathbf{91.23 \pm 6.43}$
+			& $91.10 \pm 6.31$
+			& $90.46 \pm 8.43$
+			& $\mathbf{92.09 \pm 6.39}$ \\
+			
+			0.75
+			& $73.76 \pm 3.05$
+			& $72.99 \pm 3.74$
+			& $82.10 \pm 9.75$
+			& $81.84 \pm 9.57$
+			& $88.19 \pm 7.48$
+			& $88.32 \pm 7.00$
+			& $90.97 \pm 6.32$
+			& $90.78 \pm 5.99$ \\
+			
+			1.00
+			& $\mathbf{74.39 \pm 3.58}$
+			& $\mathbf{74.72 \pm 3.92}$
+			& $\mathbf{85.24 \pm 9.81}$
+			& $\mathbf{83.23 \pm 9.51}$
+			& $90.68 \pm 4.49$
+			& $\mathbf{91.50 \pm 4.45}$
+			& $90.29 \pm 7.11$
+			& $88.91 \pm 7.56$ \\
+			
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+\end{table}
+
 
 \begin{table}[H]
 	\centering
@@ -4492,6 +4650,9 @@ that of the corresponding MLPs.
 		deviation over ten seeds.
 		Inference latency (ms/batch, batch size 64) is reported
 		as mean $\pm$ standard deviation of per-seed medians.
+		Inference timings were measured independently
+		for each experimental sweep and may differ across
+		tables due to variations in computational load.
 		The highest mean accuracy in each column is shown in bold.
 	}
 	\label{tab:spirals_steps}
@@ -4689,101 +4850,6 @@ that of the corresponding MLPs.
 % RELAXATION MIXING ABLATION
 % ============================================================
 
-\begin{table}[H]
-	\centering
-	\caption{
-		Effect of the energy coupling coefficient $\alpha$
-		on Two Spirals classification ($T=32$, $M_0=4$).
-		The case $\alpha=0$ corresponds to the MLP reference,
-		while $\alpha=1$ removes the residual bypass.
-		Test accuracy (\%) is reported as mean $\pm$ standard
-		deviation over ten seeds, with the highest mean
-		in each column highlighted in bold.
-	}
-	\label{tab:spirals_alpha}
-	\scriptsize
-	\setlength{\tabcolsep}{4pt}
-	\renewcommand{\arraystretch}{1.2}
-	
-	\begin{adjustbox}{max width=\textwidth}
-		\begin{tabular}{c*{8}{c}}
-			\toprule
-			& \multicolumn{2}{c}{$N=4$}
-			& \multicolumn{2}{c}{$N=6$}
-			& \multicolumn{2}{c}{$N=8$}
-			& \multicolumn{2}{c}{$N=10$} \\
-			\cmidrule(lr){2-3}
-			\cmidrule(lr){4-5}
-			\cmidrule(lr){6-7}
-			\cmidrule(lr){8-9}
-			$\alpha$
-			& Fixed & Hebbian
-			& Fixed & Hebbian
-			& Fixed & Hebbian
-			& Fixed & Hebbian \\
-			\midrule
-			
-			0.00
-			& \multicolumn{2}{c}{$67.56 \pm 3.61$}
-			& \multicolumn{2}{c}{$75.71 \pm 8.89$}
-			& \multicolumn{2}{c}{$86.90 \pm 12.88$}
-			& \multicolumn{2}{c}{$91.56 \pm 8.74$} \\
-			\midrule
-			
-			0.10
-			& $67.32 \pm 3.94$
-			& $67.52 \pm 3.86$
-			& $76.31 \pm 8.37$
-			& $76.25 \pm 7.90$
-			& $88.21 \pm 11.51$
-			& $88.24 \pm 11.47$
-			& $\mathbf{91.58 \pm 8.38}$
-			& $91.58 \pm 8.45$ \\
-			
-			0.25
-			& $68.76 \pm 3.77$
-			& $68.40 \pm 4.08$
-			& $77.90 \pm 6.89$
-			& $76.28 \pm 8.39$
-			& $89.48 \pm 8.53$
-			& $88.84 \pm 9.64$
-			& $91.25 \pm 8.25$
-			& $91.35 \pm 8.00$ \\
-			
-			0.50
-			& $72.89 \pm 4.35$
-			& $71.40 \pm 4.44$
-			& $81.81 \pm 9.34$
-			& $81.11 \pm 9.34$
-			& $\mathbf{91.23 \pm 6.43}$
-			& $91.10 \pm 6.31$
-			& $90.46 \pm 8.43$
-			& $\mathbf{92.09 \pm 6.39}$ \\
-			
-			0.75
-			& $73.76 \pm 3.05$
-			& $72.99 \pm 3.74$
-			& $82.10 \pm 9.75$
-			& $81.84 \pm 9.57$
-			& $88.19 \pm 7.48$
-			& $88.32 \pm 7.00$
-			& $90.97 \pm 6.32$
-			& $90.78 \pm 5.99$ \\
-			
-			1.00
-			& $\mathbf{74.39 \pm 3.58}$
-			& $\mathbf{74.72 \pm 3.92}$
-			& $\mathbf{85.24 \pm 9.81}$
-			& $\mathbf{83.23 \pm 9.51}$
-			& $90.68 \pm 4.49$
-			& $\mathbf{91.50 \pm 4.45}$
-			& $90.29 \pm 7.11$
-			& $88.91 \pm 7.56$ \\
-			
-			\bottomrule
-		\end{tabular}
-	\end{adjustbox}
-\end{table}
 
 % ============================================================
 % RELAXATION DEPTH ABLATION
@@ -4830,6 +4896,30 @@ The effectiveness of Hebbian learning therefore
 depends on its balance with global optimization.
 \begin{table}[H]
 	\centering
+	\caption{Effect of the local adaptation schedule
+		on Two Spirals classification. Warmup and
+		adaptation intervals are measured in epochs.
+		Adaptations denotes the number of local
+		adaptation events during training.
+		Training denotes the total training time,
+		while Adaptation denotes the cumulative time
+		spent executing local adaptation, including
+		Hebbian reinforcement and novelty-driven
+		component allocation.
+		Adaptation time is included in the total
+		training time.
+		Components denotes the final total number
+		of Gaussian components across the network.
+		Results are reported as mean $\pm$ standard
+		deviation over ten seeds.
+		Timing measurements are obtained from separate
+		experimental runs and may differ from those in
+		the architectural comparison due to concurrent
+		execution and computational load.
+		The first row corresponds to the reference
+		schedule. Bold indicates the highest mean
+		accuracy within each warmup group.}
+	\label{tab:spirals_schedule_ablation}
 	\scriptsize
 	\setlength{\tabcolsep}{4pt}
 	\renewcommand{\arraystretch}{1.15}
@@ -4890,30 +4980,6 @@ depends on its balance with global optimization.
 		& $269.1\pm17.4$ \\
 		\bottomrule
 	\end{tabular}
-	\caption{Effect of the local adaptation schedule
-		on Two Spirals classification. Warmup and
-		adaptation intervals are measured in epochs.
-		Adaptations denotes the number of local
-		adaptation events during training.
-		Training denotes the total training time,
-		while Adaptation denotes the cumulative time
-		spent executing local adaptation, including
-		Hebbian reinforcement and novelty-driven
-		component allocation.
-		Adaptation time is included in the total
-		training time.
-		Components denotes the final total number
-		of Gaussian components across the network.
-		Results are reported as mean $\pm$ standard
-		deviation over ten seeds.
-		Timing measurements are obtained from separate
-		experimental runs and may differ from those in
-		the architectural comparison due to concurrent
-		execution and computational load.
-		The first row corresponds to the reference
-		schedule. Bold indicates the highest mean
-		accuracy within each warmup group.}
-	\label{tab:spirals_schedule_ablation}
 \end{table}
 \subsection{Fashion-MNIST classification}
 \label{app:fashion_energy}
@@ -4983,127 +5049,14 @@ reinforcement.
 We investigate energy coupling coefficients
 $\alpha\in\{0,0.25,0.5,0.75,1\}$ using $T=1$
 relaxation step.
-We investigate energy coupling coefficients
-$\alpha\in\{0,0.25,0.5,0.75,1\}$ using $T=1$
-relaxation step.
-
-Under the default adaptation schedule, Hebbian
-updates are performed after each epoch starting
-from epoch 10, using 1,000 training examples per
-adaptation phase to limit computational cost.
-The effects of adaptation timing and frequency
-are investigated separately.
-We set $M_{\max}=16$, $\nu=2$, $\eta=10^{-3}$,
-$\lambda=10^{-4}$, and $\rho=0.95$.
-New components are initialized with strength
-$0.1\sigma_i^2$.
-The Hebbian reinforcement term is additionally
-scaled by $\sigma_i^2$, so that the effective
-plasticity learning rate for neuron $i$ is
-$\eta_i=\eta\sigma_i^2$.
-The total number of Gaussian components can therefore
-increase from 256 to 1,024 without changing the number
-of gradient-trained parameters.
-
-Experiments are conducted over five random seeds,
-with 50,000 training, 10,000 validation, and 10,000
-test examples.
-Alongside classification accuracy and computational cost,
-we record the number of Gaussian components and detected
-minima in each energy layer.
-Minima are identified by center-initialized mean-shift
-iterations and verified using the energy gradient and
-Hessian positive-definiteness.
-
-
-
-
-
-
-\paragraph{Relaxation mixing and adaptation schedule.}
-Varying the relaxation mixing coefficient $\alpha$
-has little effect on classification accuracy, while
-substantially increasing computational cost
-(Table~\ref{tab:fashion_alpha_schedule}).
-Compared with $\alpha=0$, enabling relaxation increases
-training time by approximately one order of magnitude
-for both energy-based variants.
-Inference time increases by a factor of approximately
-17 for Fixed Energy and 43 for Hebbian Energy at
-$\alpha=1$.
-
-An interesting observation is that the number of detected
-minima remains nearly unchanged across different values
-of $\alpha$, but depends strongly on the Hebbian
-adaptation schedule.
-Although Hebbian adaptation increases the number of
-Gaussian components from 256 to 1,024, the number of
-detected minima decreases from approximately 248 to 72.
-Less frequent and later Hebbian updates result in a
-larger number of minima, while classification accuracy
-remains nearly unchanged.
-In particular, increasing the update interval from one
-to five epochs at a starting epoch of 10 increases the
-number of detected minima from $71.8$ to $123.2$ without
-changing the number of allocated components.
-
-Local plasticity substantially changes the internal
-energy landscapes, while classification accuracy
-remains nearly unchanged.
-This may be because the conventional MLP already
-learns representations that are sufficient for this task.
-Interestingly, adding more Gaussian components does
-not necessarily lead to more attractors.
-
-\paragraph{Data-dependent attractor organization.}
-For these experiments, we use $T=8$ relaxation
-steps and energy coupling $\alpha=0.25$.
-Hebbian adaptation is performed after each epoch
-starting from epoch 10, with all remaining
-hyperparameters unchanged.
-We vary the fraction of training data accessible to
-Hebbian plasticity from $10\%$ to $100\%$, keeping
-the full training set for backpropagation and fixing
-the number of Hebbian presentations per update.
-Separately, we vary the number of classes
-$K\in\{2,4,6,8,10\}$ while keeping the hidden-layer
-architecture and energy hyperparameters unchanged.
-For each seed, classes are randomly selected using
-nested subsets. The training, validation, and test
-sets are restricted to the selected classes.
-Training examples are repeatedly shuffled to maintain
-50,000 supervised presentations per epoch across
-all class counts.
-
-As shown in Table~\ref{tab:fashion_attractor_ablation},
-increasing the fraction of training data accessible
-to Hebbian plasticity from 10\% to 100\% has little
-effect on test accuracy. Across these configurations,
-mean test accuracy varies by only $0.09$ percentage points.
-The mean number of detected minima remains between
-$70.2$ and $71.6$, or approximately $1.1$ minima
-per neuron. Increasing the number of classes from four to ten
-has a much larger effect.
-The mean number of minima decreases by $44.3\%$,
-and its standard deviation across seeds decreases
-by $87.2\%$.
-The changes are larger in the second energy layer.
-Within the tested range, the classification task
-appears to have a greater influence on attractor
-organization than the amount of data available
-for Hebbian adaptation.
-
-Overall, the energy networks achieve classification
-accuracy comparable to that of the conventional MLP,
-while Hebbian plasticity substantially reorganizes
-their internal energy landscapes.
-The resulting attractor organization depends on the
-classification task and remains relatively insensitive
-to the amount of data available for local plasticity.
-
 
 \begin{table*}[t]
 	\centering
+	
+	% ========================================================
+	% TABLE 1: RELAXATION MIXING AND ADAPTATION SCHEDULE
+	% ========================================================
+	
 	\caption{
 		Effect of relaxation mixing and Hebbian adaptation
 		schedule on Fashion-MNIST classification and internal
@@ -5119,7 +5072,7 @@ to the amount of data available for local plasticity.
 	\label{tab:fashion_alpha_schedule}
 	\scriptsize
 	\setlength{\tabcolsep}{5pt}
-	\renewcommand{\arraystretch}{1.1}
+	\renewcommand{\arraystretch}{1.05}
 	
 	\begin{tabular}{llrrrrrr}
 		\toprule
@@ -5294,7 +5247,8 @@ to the amount of data available for local plasticity.
 		\bottomrule
 	\end{tabular}
 	
-	\vspace{3pt}
+	\par\vspace{3pt}
+	
 	\begin{minipage}{0.98\textwidth}
 		\footnotesize
 		\textit{Notes.}
@@ -5308,72 +5262,264 @@ to the amount of data available for local plasticity.
 		landscape adaptation remains enabled in the
 		Hebbian model.
 	\end{minipage}
+	
+	\par\vspace{10pt}
+	
+	% ========================================================
+	% TABLE 2: DATA AVAILABILITY AND CLASS COUNT
+	% ========================================================
+	
+	\caption{Dependence of classification performance and
+		attractor organization on Hebbian data availability
+		and the number of classification classes on Fashion-MNIST.
+		Results are reported as mean $\pm$ standard deviation
+		over five seeds.}
+	\label{tab:fashion_attractor_ablation}
+	\scriptsize
+	\setlength{\tabcolsep}{3pt}
+	\renewcommand{\arraystretch}{1.0}
+	
+	\begin{tabular}{ccccccccc}
+		\toprule
+		Setting & Train (\%) & Val. (\%) & Test (\%) &
+		\shortstack{Initial\\minima} &
+		\shortstack{L1\\minima} &
+		\shortstack{L2\\minima} &
+		\shortstack{Total\\minima} &
+		\shortstack{Minima/\\neuron} \\
+		\midrule
+		
+		\multicolumn{9}{l}{\textit{Hebbian data availability}} \\
+		\midrule
+		
+		10\%
+		& $95.70\pm0.33$
+		& $88.05\pm0.47$
+		& $87.38\pm0.23$
+		& $249.40\pm3.36$
+		& $34.40\pm2.19$
+		& $37.20\pm4.97$
+		& $71.60\pm4.72$
+		& $1.12\pm0.07$ \\
+		
+		20\%
+		& $95.84\pm0.27$
+		& $88.02\pm0.37$
+		& $87.41\pm0.24$
+		& $249.40\pm3.36$
+		& $34.40\pm2.51$
+		& $35.80\pm5.76$
+		& $70.20\pm6.61$
+		& $1.10\pm0.10$ \\
+		
+		40\%
+		& $95.85\pm0.27$
+		& $88.12\pm0.38$
+		& $87.41\pm0.16$
+		& $249.40\pm3.36$
+		& $34.40\pm1.82$
+		& $37.20\pm4.97$
+		& $71.60\pm4.28$
+		& $1.12\pm0.07$ \\
+		
+		80\%
+		& $95.79\pm0.32$
+		& $88.04\pm0.46$
+		& $87.36\pm0.19$
+		& $249.40\pm3.36$
+		& $34.20\pm2.49$
+		& $36.60\pm3.91$
+		& $70.80\pm4.71$
+		& $1.11\pm0.07$ \\
+		
+		100\%
+		& $95.74\pm0.33$
+		& $88.06\pm0.41$
+		& $87.32\pm0.32$
+		& $249.40\pm3.36$
+		& $33.80\pm2.05$
+		& $36.80\pm5.89$
+		& $70.60\pm6.47$
+		& $1.10\pm0.10$ \\
+		
+		\midrule
+		\multicolumn{9}{l}{
+			\textit{Number of classification classes}
+		} \\
+		\midrule
+		
+		2
+		& $100.00\pm0.00$
+		& $97.56\pm3.90$
+		& $97.48\pm3.75$
+		& $256.00\pm0.00$
+		& $53.40\pm16.18$
+		& $69.60\pm31.03$
+		& $123.00\pm46.00$
+		& $1.92\pm0.72$ \\
+		
+		4
+		& $99.34\pm0.66$
+		& $93.30\pm4.87$
+		& $92.73\pm5.11$
+		& $255.40\pm1.34$
+		& $53.20\pm22.96$
+		& $73.60\pm30.97$
+		& $126.80\pm50.45$
+		& $1.98\pm0.79$ \\
+		
+		6
+		& $98.74\pm0.86$
+		& $90.96\pm2.67$
+		& $90.29\pm2.77$
+		& $254.20\pm4.02$
+		& $41.00\pm7.81$
+		& $60.00\pm8.22$
+		& $101.00\pm14.88$
+		& $1.58\pm0.23$ \\
+		
+		8
+		& $97.75\pm1.01$
+		& $89.69\pm1.94$
+		& $88.98\pm2.24$
+		& $251.60\pm6.11$
+		& $38.60\pm5.73$
+		& $37.40\pm5.94$
+		& $76.00\pm10.65$
+		& $1.19\pm0.17$ \\
+		
+		10
+		& $95.74\pm0.33$
+		& $88.06\pm0.41$
+		& $87.32\pm0.32$
+		& $249.40\pm3.36$
+		& $33.80\pm2.05$
+		& $36.80\pm5.89$
+		& $70.60\pm6.47$
+		& $1.10\pm0.10$ \\
+		
+		\bottomrule
+	\end{tabular}
 \end{table*}
-\begin{table*}[t]
-\centering
-\caption{Dependence of classification performance and
-attractor organization on Hebbian data availability
-and the number of classification classes on Fashion-MNIST.
-Results are reported as mean $\pm$ standard deviation
-over five seeds.}
-\label{tab:fashion_attractor_ablation}
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{ccccccccc}
-\toprule
-Setting & Train (\%) & Val. (\%) & Test (\%) &
-\shortstack{Initial\\minima} &
-\shortstack{L1\\minima} &
-\shortstack{L2\\minima} &
-\shortstack{Total\\minima} &
-\shortstack{Minima/\\neuron} \\
-\midrule
-\multicolumn{9}{l}{\textit{Hebbian data availability}} \\
-\midrule
-10\% & $95.70\pm0.33$ & $88.05\pm0.47$ & $87.38\pm0.23$
-& $249.40\pm3.36$ & $34.40\pm2.19$
-& $37.20\pm4.97$ & $71.60\pm4.72$ & $1.12\pm0.07$ \\
 
-20\% & $95.84\pm0.27$ & $88.02\pm0.37$ & $87.41\pm0.24$
-& $249.40\pm3.36$ & $34.40\pm2.51$
-& $35.80\pm5.76$ & $70.20\pm6.61$ & $1.10\pm0.10$ \\
+Under the default adaptation schedule, Hebbian
+updates are performed after each epoch starting
+from epoch 10, using 1,000 training examples per
+adaptation phase to limit computational cost.
+The effects of adaptation timing and frequency
+are investigated separately.
+We set $M_{\max}=16$, $\nu=2$, $\eta=10^{-3}$,
+$\lambda=10^{-4}$, and $\rho=0.95$.
+New components are initialized with strength
+$0.1\sigma_i^2$.
+The Hebbian reinforcement term is additionally
+scaled by $\sigma_i^2$, so that the effective
+plasticity learning rate for neuron $i$ is
+$\eta_i=\eta\sigma_i^2$.
+The total number of Gaussian components can therefore
+increase from 256 to 1,024 without changing the number
+of gradient-trained parameters.
 
-40\% & $95.85\pm0.27$ & $88.12\pm0.38$ & $87.41\pm0.16$
-& $249.40\pm3.36$ & $34.40\pm1.82$
-& $37.20\pm4.97$ & $71.60\pm4.28$ & $1.12\pm0.07$ \\
+Experiments are conducted over five random seeds,
+with 50,000 training, 10,000 validation, and 10,000
+test examples.
+Alongside classification accuracy and computational cost,
+we record the number of Gaussian components and detected
+minima in each energy layer.
+Minima are identified by center-initialized mean-shift
+iterations and verified using the energy gradient and
+Hessian positive-definiteness.
 
-80\% & $95.79\pm0.32$ & $88.04\pm0.46$ & $87.36\pm0.19$
-& $249.40\pm3.36$ & $34.20\pm2.49$
-& $36.60\pm3.91$ & $70.80\pm4.71$ & $1.11\pm0.07$ \\
 
-100\% & $95.74\pm0.33$ & $88.06\pm0.41$ & $87.32\pm0.32$
-& $249.40\pm3.36$ & $33.80\pm2.05$
-& $36.80\pm5.89$ & $70.60\pm6.47$ & $1.10\pm0.10$ \\
-\midrule
-\multicolumn{9}{l}{\textit{Number of classification classes}} \\
-\midrule
-2 & $100.00\pm0.00$ & $97.56\pm3.90$ & $97.48\pm3.75$
-& $256.00\pm0.00$ & $53.40\pm16.18$
-& $69.60\pm31.03$ & $123.00\pm46.00$ & $1.92\pm0.72$ \\
 
-4 & $99.34\pm0.66$ & $93.30\pm4.87$ & $92.73\pm5.11$
-& $255.40\pm1.34$ & $53.20\pm22.96$
-& $73.60\pm30.97$ & $126.80\pm50.45$ & $1.98\pm0.79$ \\
 
-6 & $98.74\pm0.86$ & $90.96\pm2.67$ & $90.29\pm2.77$
-& $254.20\pm4.02$ & $41.00\pm7.81$
-& $60.00\pm8.22$ & $101.00\pm14.88$ & $1.58\pm0.23$ \\
 
-8 & $97.75\pm1.01$ & $89.69\pm1.94$ & $88.98\pm2.24$
-& $251.60\pm6.11$ & $38.60\pm5.73$
-& $37.40\pm5.94$ & $76.00\pm10.65$ & $1.19\pm0.17$ \\
 
-10 & $95.74\pm0.33$ & $88.06\pm0.41$ & $87.32\pm0.32$
-& $249.40\pm3.36$ & $33.80\pm2.05$
-& $36.80\pm5.89$ & $70.60\pm6.47$ & $1.10\pm0.10$ \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\paragraph{Relaxation mixing and adaptation schedule.}
+Varying the relaxation mixing coefficient $\alpha$
+has little effect on classification accuracy, while
+substantially increasing computational cost
+(Table~\ref{tab:fashion_alpha_schedule}).
+Compared with $\alpha=0$, enabling relaxation increases
+training time by approximately one order of magnitude
+for both energy-based variants.
+Inference time increases by a factor of approximately
+17 for Fixed Energy and 43 for Hebbian Energy at
+$\alpha=1$.
+
+
+An interesting observation is that the number of detected
+minima remains nearly unchanged across different values
+of $\alpha$, but depends strongly on the Hebbian
+adaptation schedule.
+Although Hebbian adaptation increases the number of
+Gaussian components from 256 to 1,024, the number of
+detected minima decreases from approximately 248 to 72.
+Less frequent and later Hebbian updates result in a
+larger number of minima, while classification accuracy
+remains nearly unchanged.
+In particular, increasing the update interval from one
+to five epochs at a starting epoch of 10 increases the
+number of detected minima from $71.8$ to $123.2$ without
+changing the number of allocated components.
+
+Local plasticity substantially changes the internal
+energy landscapes, while classification accuracy
+remains nearly unchanged.
+This may be because the conventional MLP already
+learns representations that are sufficient for this task.
+Interestingly, adding more Gaussian components does
+not necessarily lead to more attractors.
+
+\paragraph{Data-dependent attractor organization.}
+For these experiments, we use $T=8$ relaxation
+steps and energy coupling $\alpha=0.25$.
+Hebbian adaptation is performed after each epoch
+starting from epoch 10, with all remaining
+hyperparameters unchanged.
+We vary the fraction of training data accessible to
+Hebbian plasticity from $10\%$ to $100\%$, keeping
+the full training set for backpropagation and fixing
+the number of Hebbian presentations per update.
+Separately, we vary the number of classes
+$K\in\{2,4,6,8,10\}$ while keeping the hidden-layer
+architecture and energy hyperparameters unchanged.
+For each seed, classes are randomly selected using
+nested subsets. The training, validation, and test
+sets are restricted to the selected classes.
+Training examples are repeatedly shuffled to maintain
+50,000 supervised presentations per epoch across
+all class counts.
+
+As shown in Table~\ref{tab:fashion_attractor_ablation},
+increasing the fraction of training data accessible
+to Hebbian plasticity from 10\% to 100\% has little
+effect on test accuracy. Across these configurations,
+mean test accuracy varies by only $0.09$ percentage points.
+The mean number of detected minima remains between
+$70.2$ and $71.6$, or approximately $1.1$ minima
+per neuron. Increasing the number of classes from four to ten
+has a much larger effect.
+The mean number of minima decreases by $44.3\%$,
+and its standard deviation across seeds decreases
+by $87.2\%$.
+The changes are larger in the second energy layer.
+Within the tested range, the classification task
+appears to have a greater influence on attractor
+organization than the amount of data available
+for Hebbian adaptation.
+
+
+Overall, the energy networks achieve classification
+accuracy comparable to that of the conventional MLP,
+while Hebbian plasticity substantially reorganizes
+their internal energy landscapes.
+The resulting attractor organization depends on the
+classification task and remains relatively insensitive
+to the amount of data available for local plasticity.
+
+
+
 
 \clearpage
 \section{Task-Free Continual Associative Memory}
@@ -5383,12 +5529,21 @@ The preceding experiments investigate associative memory formation
 within individual Energy Neurons and their integration into networks
 trained by backpropagation. Here, we consider a different setting
 in which a collection of Energy Neurons operates as a distributed
-associative memory. We conduct experiments on Omniglot
-\citep{lake2015human} and CIFAR-100 \citep{krizhevsky2009learning},
-using raw image pixels without pretrained feature extractors.
-Images are presented sequentially without class labels or task
-boundaries, and the system is subsequently required to reconstruct
-previously encountered images from noisy or partially observed inputs. We compare Energy Neurons with nearest-neighbor memory
+associative memory.
+
+We conduct experiments on Omniglot \citep{lake2015human}
+and CIFAR-100 \citep{krizhevsky2009learning} under two
+complementary evaluation protocols. For Omniglot, we investigate
+instance-level associative retrieval in raw pixel space.
+For CIFAR-100, we investigate direct reconstruction of
+512-dimensional representations obtained from a frozen
+pretrained encoder, without access to a retrieval gallery.
+
+In both settings, observations are presented sequentially
+without class labels or task boundaries, and the memory
+system is subsequently queried with corrupted observations.
+
+We compare Energy Neurons with nearest-neighbor memory
 \citep{cover1967nearest}, radial basis function models
 \citep{bishop1995neural}, modern Hopfield networks
 \citep{ramsauer2021hopfield}, flexible kernel memory
@@ -5398,21 +5553,45 @@ replay \citep{rolnick2019experience}.
 We consider both global and local variants of RBF
 and Hopfield models and include an identity baseline
 that returns the corrupted input without reconstruction.
-All memory-based models are evaluated under identical
-persistent storage budgets. We examine how retrieval accuracy, reconstruction error, and forgetting
-depend on the number of presented observations, the available storage,
-and the severity of input corruption. Additional experiments investigate
-the contributions of Hebbian plasticity, iterative relaxation,
-and the number of Energy Neurons to associative memory performance.
 
+All memory-based models are evaluated under identical
+persistent storage budgets within each experimental setting.
+We examine how associative retrieval, reconstruction error,
+and forgetting depend on the number of presented observations,
+the available storage, and the severity of input corruption.
+Additional experiments investigate the contributions of
+Hebbian plasticity, iterative relaxation, and the number
+of Energy Neurons to associative memory performance.
 \subsection{Baseline Algorithms}
 \label{app:distributed_baselines}
 The following sections describe the implementation
-and retrieval procedures of each baseline.
+and retrieval procedures of each baseline. All baseline formulations operate on vectors
+$\mathbf{x}\in\mathbb{R}^{d}$, representing either
+raw image pixels or pretrained image embeddings.
+For raw images, $\Omega$ denotes the set of observed
+pixel coordinates. For the embedding experiment,
+corruption is applied before feature extraction,
+and the resulting embedding is treated as fully
+observed, with $\Omega=\{1,\ldots,d\}$.
 
 \textit{Identity.}
 The corrupted input is returned without modification.
 No observations are stored.
+
+\textit{Running mean (Mean).}
+We maintain the running mean of all previously
+encountered observations using the online update
+\begin{equation}
+	\boldsymbol{\mu}_n =
+	\boldsymbol{\mu}_{n-1}
+	+ \frac{1}{n}
+	(\mathbf{x}_n-\boldsymbol{\mu}_{n-1}).
+\end{equation}
+For every query, the reconstruction is given by
+$\hat{\mathbf{x}}(\mathbf{u})=\boldsymbol{\mu}_n$,
+independently of the corrupted input.
+This baseline requires only a mean vector and
+an observation counter.
 
 
 \textit{$k$-nearest neighbors (kNN).}
@@ -5639,7 +5818,8 @@ hyperparameter search.
 \textit{Flexible kernel memory (FKM).}
 We adapt the kernel associative memory of
 \citet{nowicki2010flexible} for sequential
-image retrieval under a fixed storage budget.
+associative reconstruction under a fixed
+storage budget.
 Let $X=[\mathbf{x}_1,\ldots,\mathbf{x}_C]$
 denote the matrix of stored observations.
 We define the Gaussian kernel
@@ -5857,7 +6037,14 @@ we modify the conditioned energy as
 where $\odot$ denotes element-wise multiplication.
 This soft conditioning permits both reconstruction
 of missing coordinates and correction of noise in
-observed coordinates.
+observed coordinates. In the raw-image experiment,
+the observation mask identifies the available pixel
+coordinates. In the embedding experiment, corruption
+is applied in image space before feature extraction.
+Since missing pixels do not correspond directly to
+missing embedding coordinates, we set $b_i=1$ for
+all embedding coordinates. Conditioning therefore
+acts on the complete corrupted representation.
 
 To prevent missing coordinates from distorting
 Gaussian well activations, we introduce the
@@ -5969,9 +6156,15 @@ is updated as
     -h\,\operatorname{clip}(\mathbf{g}_t,-5,5),
     \label{eq:en_distributed_update}
 \end{equation}
-where $h=0.1$, $\gamma=1.2$, and clipping is applied
-element-wise. The state after $T$ iterations is
-returned as the reconstructed block.
+where $h=0.1$ and clipping is applied element-wise.
+The fidelity coefficient $\gamma$ controls the
+strength of conditioning on the corrupted input.
+We use $\gamma=1.2$ for the raw-image experiment
+and $\gamma=0.3$ for the embedding experiment,
+keeping this coefficient fixed across all Energy
+Neuron variants within each setting.
+The state after $T$ iterations is returned as
+the reconstructed block.
 Unlike the fixed-point iteration derived in
 Appendix~\ref{app:multidimensional_neuron},
 the present implementation uses clipped, fixed-step
@@ -6012,71 +6205,139 @@ novelty-driven allocation mechanism, and storage
 accounting. The reference EN retains the original
 relaxation mechanism, allowing the proposed
 modifications to be investigated separately and jointly.
+
+In the embedding experiment, all representation
+coordinates are treated as observed. Consequently,
+the mask-aware distance in
+Eq.~\eqref{eq:en_masked_distance} reduces to the
+ordinary squared Euclidean distance,
+\begin{equation}
+	D_j^{\mathrm{M}}(\mathbf{z},\mathbf{1})
+	=
+	D_j^{\mathrm{U}}(\mathbf{z}).
+\end{equation}
+Under identical hyperparameters, EN and EN-M
+are therefore equivalent, as are EN-N and EN-MN,
+up to numerical precision. We retain all five
+variants in the raw-image experiment, while the
+embedding experiment distinguishes three effective
+configurations: EN, EN-N, and EN-N-NoHebb.
+The latter corresponds to EN-MN-NoHebb evaluated
+with fully observed embedding coordinates.
 \subsection{Experimental Protocol}
 \label{app:distributed_protocol}
 
 \textit{Datasets and preprocessing.}
 We evaluate task-free continual associative memory
-on Omniglot and CIFAR-100, using collections of
-32,460 and 50,000 images, respectively.
-All images are resized to a spatial resolution of
-$16\times16$ pixels and flattened across all channels,
-resulting in input vectors of dimension $d=256$
-for single-channel Omniglot images and $d=768$
-for three-channel RGB CIFAR-100 images.
-Each input vector $\mathbf{x}\in\mathbb{R}^d$
-is rescaled to satisfy $\|\mathbf{x}\|_2=\sqrt{d}$,
-where $d$ is the input dimensionality.
+on Omniglot and CIFAR-100 using two complementary
+representation spaces.
+
+For Omniglot, we use a collection of 32,460 images.
+Each image is resized to a spatial resolution of
+$16\times16$ pixels and flattened into a vector
+of dimension $d=256$.
+
+For CIFAR-100, we use the training collection of
+50,000 RGB images at their original spatial resolution
+of $32\times32$ pixels. Images are resized to
+$128\times128$ pixels before being processed by
+a frozen ResNet-18 encoder \citep{he2016deep}
+pretrained on ImageNet \citep{deng2009imagenet}.
+We extract the native 512-dimensional representation
+from the final global average pooling layer, without
+dimensionality reduction or additional training
+of the encoder.
+
+In both settings, each representation is rescaled
+to satisfy
+\begin{equation}
+	\|\mathbf{x}\|_2=\sqrt{d},
+\end{equation}
+where $d=256$ for Omniglot and $d=512$ for
+CIFAR-100.
 
 For each experimental seed, $N$ observations
 are sampled without replacement and presented
-sequentially without class labels or task
-boundaries. Images used for hyperparameter selection are
-excluded from the evaluation streams.
+sequentially without class labels or task boundaries.
+Images used for hyperparameter selection are
+excluded from the final evaluation streams.
 All memory-based models operate under a fixed
 persistent storage budget $B$.
 
 \textit{Hyperparameter selection.}
 Hyperparameters are selected independently for each
-model and dataset using development streams of
-5,000 observations under a storage budget of 256~KiB.
-Development images are excluded from the final
-evaluation.
+model and experimental setting using development
+streams of 5,000 observations under a storage budget
+of 256~KiB. Development images are excluded from
+the final evaluation streams.
 
-Except for the Identity baseline, we use a
-two-stage grid search with 25 candidate
-configurations per model. All configurations are
-first evaluated using one development seed.
-The three best configurations are then evaluated
-across three development seeds.
-Selection is based on mean retrieval accuracy
-over all 30 corruption conditions, with reconstruction
-MSE used to break ties. At the final checkpoint,
-500 observations are evaluated.
+For each trainable memory model, we use a two-stage
+grid search with 25 candidate configurations.
+All configurations are first evaluated using one
+development seed. The three best configurations
+are then evaluated across three development seeds.
+Selection is based on mean retrieval accuracy for
+Omniglot and mean recovery rate for CIFAR-100,
+averaged over all 30 corruption conditions,
+with reconstruction MSE used to break ties.
+At the final checkpoint, 500 observations are
+evaluated.
+
+For Energy Neuron variants, RBF, Local RBF,
+Hopfield, Local Hopfield, and kNN, we consider
+Gaussian widths
+\[
+\sigma\in\{0.05,0.1,0.2,0.3,0.6\}.
+\]
+
+For RBF and Local RBF, the novelty coefficient
+is selected from
+\[
+\nu\in\{0.5,1,1.6666667,2.5,4\}.
+\]
+The same grid is used for Energy Neurons on
+Omniglot, whereas for the CIFAR-100 embedding
+experiment we consider
+\[
+\nu\in\{0.25,0.5,1,2,4\}.
+\]
+
+The fidelity coefficient of Energy Neurons is
+fixed at $\gamma=1.2$ for Omniglot and
+$\gamma=0.3$ for CIFAR-100.
+
+For Hopfield, Local Hopfield, and FKM, we vary
+the number of retrieval iterations
+$T\in\{1,4,8,16,32\}$.
+For FKM, the CIFAR-100 bandwidth grid is
+\[
+\sigma\in\{0.1,0.25,0.5,1,2\},
+\]
+while the Omniglot experiment uses the standard
+bandwidth grid.
+
+For AE and AE-Replay, we search over learning
+rates $\{0.001,0.003,0.01,0.03,0.1\}$ and
+numbers of optimization updates $\{1,2,4,8,16\}$.
+For kNN, we vary the number of neighbors
+$\{1,3,5,10,20\}$.
+
+Identity and the running-mean baseline require
+no hyperparameter selection.
 
 The selected hyperparameters are reported in
 Table~\ref{tab:memory_hyperparameters} and kept
 fixed throughout subsequent experiments unless
 explicitly varied.
-For Energy Neuron variants, RBF, and Local RBF,
-we search over Gaussian widths
-$\sigma\in\{0.05,0.1,0.2,0.3,0.6\}$
-and novelty coefficients
-$\nu\in\{0.5,1,1.6666667,2.5,4\}$.
-For Hopfield, Local Hopfield, and FKM, we vary
-the same Gaussian widths and the number of
-retrieval iterations $T\in\{1,4,8,16,32\}$.
-For AE and AE-Replay, we search over learning
-rates $\{0.001,0.003,0.01,0.03,0.1\}$ and
-numbers of optimization updates $\{1,2,4,8,16\}$.
-For kNN, we vary the number of neighbors
-$\{1,3,5,10,20\}$ and the same Gaussian widths.
-
 \textit{Query corruption.}
-Associative retrieval is evaluated by reconstructing
+Associative memory is evaluated by reconstructing
 previously encountered observations from corrupted
-queries. For an observation $\mathbf{x}$, the
-corrupted query is constructed as
+queries. Corruption is applied in image space
+in both experimental settings.
+
+\textit{Omniglot.}
+For an observation $\mathbf{x}$, the corrupted
+query is constructed as
 \begin{equation}
 	\mathbf{q}
 	=
@@ -6113,7 +6374,90 @@ yielding 30 corruption conditions, including
 uncorrupted observations, isolated noise and
 masking, and their combinations.
 
-We conduct four complementary investigations
+\textit{CIFAR-100.}
+For the embedding experiment, corruption is applied
+to the original RGB image before resizing and
+feature extraction.
+
+Let $\mathbf{v}\in[0,1]^{3\times32\times32}$
+denote the original image and $\phi$ the frozen
+ResNet-18 encoder, including image resizing and
+ImageNet input normalization.
+The clean representation is given by
+\begin{equation}
+	\mathbf{x}
+	=
+	\sqrt{d}\,
+	\frac{\phi(\mathbf{v})}
+	{\|\phi(\mathbf{v})\|_2}.
+\end{equation}
+
+The corrupted image is constructed as
+\begin{equation}
+	\tilde{\mathbf{v}}
+	=
+	\mathbf{b}\odot
+	\operatorname{clip}
+	\left(
+	\mathbf{v}
+	+\sigma_{\mathrm{noise}}s_{\mathrm{pix}}
+	\boldsymbol{\epsilon},
+	0,1
+	\right),
+\end{equation}
+where $\boldsymbol{\epsilon}$ contains independent
+standard Gaussian samples and $s_{\mathrm{pix}}$
+is the root mean square pixel intensity estimated
+from 4,096 development images.
+
+The binary mask is sampled independently for
+each spatial location with masking probability
+$r_{\mathrm{mask}}$ and shared across the three
+RGB channels.
+
+The corrupted query is then obtained as
+\begin{equation}
+	\mathbf{q}
+	=
+	\sqrt{d}\,
+	\frac{\phi(\tilde{\mathbf{v}})}
+	{\|\phi(\tilde{\mathbf{v}})\|_2}.
+\end{equation}
+
+Neither the original pixel mask nor the clean
+representation is provided to the memory model
+during retrieval. All embedding coordinates are
+treated as observed.
+
+Since the nonlinear encoder changes the relationship
+between pixel corruption and representation error,
+we calibrate corruption intensities independently
+of the raw-image experiment.
+
+Calibration is performed using the Identity
+baseline on 200 queries from a development stream
+of 5,000 observations. Nonzero noise and masking
+levels are selected to span a range of recovery
+rates, avoiding predominantly trivial or
+unrecoverable queries.
+
+The resulting Gaussian noise intensities are
+\begin{equation}
+	\sigma_{\mathrm{noise}}
+	\in\{0,0.02,0.025,0.03,0.04,0.05\},
+\end{equation}
+and the masking probabilities are
+\begin{equation}
+	r_{\mathrm{mask}}
+	\in\{0,0.001,0.0025,0.005,0.0075\}.
+\end{equation}
+
+Their Cartesian product defines 30 corruption
+conditions. The corruption protocol is fixed
+before memory-model hyperparameter selection
+and final evaluation.
+
+We conduct three complementary investigations
 to examine associative retrieval, memory capacity,
 computational efficiency, and the contributions
 of individual architectural mechanisms.
@@ -6154,31 +6498,26 @@ We compare EN, EN-M, EN-N, EN-MN, and
 EN-MN-NoHebb to examine the contributions
 of mask-aware distances, activation
 normalization, and Hebbian plasticity.
+In the embedding experiment, the equivalence
+of EN and EN-M, and of EN-N and EN-MN,
+allows us to focus on normalization and
+Hebbian plasticity.
 
-On both datasets, we additionally vary
-the number of local memory units,
-\begin{equation}
-	M\in\{1,4,16,64\},
-\end{equation}
-for all five Energy Neuron variants and
-Local RBF, and the relaxation depth,
-\begin{equation}
-	T\in\{1,4,8,16,32\},
-\end{equation}
-for all five Energy Neuron variants.
+On both datasets, we additionally vary the number
+of local memory units,
+\[
+M\in\{1,4,16,64\},
+\]
+for all five Energy Neuron variants, Local RBF,
+and Local Hopfield, and the relaxation depth,
+\[
+T\in\{1,4,8,16,32\},
+\]
+for all five Energy Neuron variants and Local Hopfield.
 These experiments examine how distributed
 memory organization and iterative relaxation
 affect retrieval and computational cost.
 
-
-\textit{Cross-dataset hyperparameter transfer.}
-We apply the hyperparameters selected on Omniglot
-to CIFAR-100 without further tuning, adjusting
-storage capacities to the target dimensionality
-under the same byte budget. All memories are
-acquired from the CIFAR-100 stream, without
-transferring learned parameters or stored
-observations.
 
 \textit{Storage accounting.}
 We measure persistent storage in bytes, using
@@ -6208,10 +6547,11 @@ storage are
 	\centering
 	\caption{
 		Selected hyperparameters for associative memory
-		models on Omniglot and CIFAR-100.
+		models on Omniglot (raw pixels) and CIFAR-100
+		(pretrained embeddings).
 		Hyperparameters are selected independently
-		for each dataset using development streams
-		of $N=5000$ observations under a storage
+		for each experimental setting using development
+		streams of $N=5000$ observations under a storage
 		budget of $256$~KiB.
 		Only parameters varied during hyperparameter
 		selection are reported.
@@ -6222,22 +6562,23 @@ storage are
 	\begin{tabular}{llcc}
 		\toprule
 		Model & Parameters & Omniglot & CIFAR-100 \\
+		& & (Pixels) & (Embeddings) \\
 		\midrule
 		kNN
 		& $(\sigma,k)$
-		& $(0.30,20)$ & $(0.10,20)$ \\
+		& $(0.30,20)$ & $(0.10,1)$ \\
 		
 		RBF
 		& $(\sigma,\nu)$
-		& $(0.05,0.5)$ & $(0.10,4)$ \\
+		& $(0.05,0.5)$ & $(0.05,1)$ \\
 		
 		Local RBF
 		& $(\sigma,\nu)$
-		& $(0.20,0.5)$ & $(0.05,4)$ \\
+		& $(0.20,0.5)$ & $(0.10,1.6666667)$ \\
 		
 		Hopfield
 		& $(\sigma,T)$
-		& $(0.30,1)$ & $(0.10,1)$ \\
+		& $(0.30,1)$ & $(0.20,1)$ \\
 		
 		Local Hopfield
 		& $(\sigma,T)$
@@ -6245,37 +6586,37 @@ storage are
 		
 		FKM
 		& $(\sigma,T)$
-		& $(0.30,1)$ & $(0.10,1)$ \\
+		& $(0.30,1)$ & $(2.00,16)$ \\
 		
 		AE
 		& $(\eta_{\mathrm{AE}},U)$
-		& $(0.01,16)$ & $(0.03,16)$ \\
+		& $(0.01,16)$ & $(0.10,4)$ \\
 		
 		AE-Replay
 		& $(\eta_{\mathrm{AE}},U)$
-		& $(0.03,16)$ & $(0.10,16)$ \\
+		& $(0.03,16)$ & $(0.10,8)$ \\
 		
 		\midrule
 		
 		EN
 		& $(\sigma,\nu)$
-		& $(0.10,1.6666667)$ & $(0.05,4)$ \\
+		& $(0.10,1.6666667)$ & $(0.20,2)$ \\
 		
 		EN-M
 		& $(\sigma,\nu)$
-		& $(0.10,1)$ & $(0.05,4)$ \\
+		& $(0.10,1)$ & $(0.20,2)$ \\
 		
 		EN-N
 		& $(\sigma,\nu)$
-		& $(0.60,1)$ & $(0.60,0.5)$ \\
+		& $(0.60,1)$ & $(0.30,2)$ \\
 		
 		EN-MN
 		& $(\sigma,\nu)$
-		& $(0.30,1)$ & $(0.60,1.6666667)$ \\
+		& $(0.30,1)$ & $(0.30,2)$ \\
 		
 		EN-MN-NoHebb
 		& $(\sigma,\nu)$
-		& $(0.30,0.5)$ & $(0.30,2.5)$ \\
+		& $(0.30,0.5)$ & $(0.30,2)$ \\
 		
 		\bottomrule
 	\end{tabular}
@@ -6290,7 +6631,15 @@ storage are
 		retrieval iterations, $\eta_{\mathrm{AE}}$
 		the autoencoder learning rate, and $U$
 		the number of gradient updates per observation.
-		Identity has no tuned hyperparameters.
+		Identity and Running Mean have no tuned
+		hyperparameters.
+		The fidelity coefficient of Energy Neurons
+		is fixed at $\gamma=1.2$ for Omniglot and
+		$\gamma=0.3$ for CIFAR-100.
+		In the embedding experiment, EN and EN-M
+		are equivalent, as are EN-N and EN-MN,
+		because all embedding coordinates are
+		treated as observed.
 	\end{minipage}
 \end{table}
 \textit{kNN, RBF, and Modern Hopfield.}
@@ -6340,6 +6689,14 @@ data, and framework overhead. The budget $B$
 therefore limits persistent storage, not peak
 memory usage.
 
+For CIFAR-100, the frozen feature extractor
+is shared across all methods and excluded
+from the associative memory budget.
+The budget therefore measures the additional
+persistent storage required for continual
+associative memory rather than the total
+storage of the image-processing system.
+
 \textit{Evaluation procedure.}
 We evaluate memory performance at checkpoints
 after
@@ -6357,26 +6714,34 @@ Each selected observation is evaluated under
 all 30 corruption conditions.
 For each observation and corruption condition,
 the same corrupted query is reused at successive
-evaluation checkpoints. The evaluation
-gallery contains all observations seen up to
-the current checkpoint and is accessible only
-during evaluation.
+evaluation checkpoints. For Omniglot, the evaluation gallery contains
+all observations seen up to the current
+checkpoint and is accessible only during
+evaluation.
+
+For CIFAR-100, no evaluation gallery is used.
+The reconstructed representation is compared
+directly with the corresponding clean embedding.
+The clean target is available only for metric
+computation and is not provided to the memory
+model during retrieval.
 \textit{Evaluation metrics.}
-We evaluate associative memory using instance
-retrieval accuracy, mean squared reconstruction
-error (MSE), and forgetting.
-Retrieval accuracy measures whether the correct
-observation is identified, while MSE measures
-reconstruction fidelity but does not necessarily
-reflect successful retrieval. Forgetting measures
-the decline in retrieval accuracy over time,
-but depends on initial retrieval performance
-and may be small even for poorly performing
-models. We therefore use retrieval accuracy
-as the primary metric.
+We evaluate associative memory using a measure
+of successful retrieval or recovery, mean squared
+reconstruction error (MSE), and forgetting.
+
+For Omniglot, successful retrieval is defined
+through instance identification in an evaluation
+gallery. For CIFAR-100, successful recovery is
+defined directly through reconstruction fidelity
+in the embedding space.
+
+These metrics characterize complementary aspects
+of associative memory and are not directly
+comparable across the two experimental settings.
 
 
-\textit{Retrieval accuracy.}
+\textit{Instance retrieval accuracy (Omniglot).}
 Retrieval is considered successful if the
 original observation is the nearest neighbor
 of the reconstructed query in the evaluation
@@ -6400,6 +6765,43 @@ Retrieval accuracy is defined as
 	\sum_{i\in\mathcal{Q}_n}
 	\mathbb{I}[\hat{i}=i].
 \end{equation}
+
+\textit{Gallery-free recovery rate (CIFAR-100).}
+In the absence of an evaluation gallery,
+we define successful recovery using the
+reconstruction error of the individual
+representation,
+\begin{equation}
+	e_i(n)
+	=
+	\frac{1}{d}
+	\|\hat{\mathbf{x}}_i-\mathbf{x}_i\|_2^2.
+\end{equation}
+
+A representation is considered successfully
+recovered if its reconstruction error does not
+exceed a fixed threshold $\tau=0.1$.
+The recovery rate is defined as
+\begin{equation}
+	R_n
+	=
+	\frac{1}{|\mathcal{Q}_n|}
+	\sum_{i\in\mathcal{Q}_n}
+	\mathbb{I}[e_i(n)\leq\tau].
+	\label{eq:gallery_free_recovery}
+\end{equation}
+
+The threshold is fixed before corruption
+calibration and hyperparameter selection
+and is shared across all models.
+
+Unlike gallery-based retrieval, this metric
+does not require access to other previously
+encountered observations during evaluation.
+The Identity baseline measures the extent
+to which the original representation remains
+recoverable from the corrupted input without
+associative reconstruction.
 
 \textit{Reconstruction error.}
 Reconstruction fidelity is measured using
@@ -6439,146 +6841,162 @@ where $\mathcal{R}_n\subseteq\mathcal{Q}_n$
 contains observations evaluated at least once
 before checkpoint $n$.
 Forgetting is set to zero when
-$\mathcal{R}_n$ is empty. This metric measures the loss of previously
-successful retrievals. It should be considered
-alongside retrieval accuracy, since low forgetting
-may simply reflect poor initial performance.
-As the gallery grows, retrieval also becomes
-more difficult, even for models without adaptive
-memory, such as Identity. The metric therefore
-captures retrieval loss in general, not only
-forgetting caused by memory adaptation.
+$\mathcal{R}_n$ is empty.
+This metric measures the loss of previously
+successful retrievals or recoveries.
+It should be interpreted alongside retrieval
+or recovery rates, since low forgetting may
+reflect poor initial performance.
 
+For Omniglot, retrieval becomes more difficult
+as the evaluation gallery grows, even for
+models without adaptive memory.
+
+For CIFAR-100, the recovery criterion does not
+depend on the number of observations in the
+stream. With fixed corrupted queries and clean
+targets, forgetting reflects changes in the
+reconstructions produced by the memory system.
 \textit{Computational efficiency.}
 Computational cost is measured using mean
 acquisition time per observation and mean
 evaluation time per query.
+
 Acquisition time characterizes the cost of
 online memory adaptation.
 Evaluation time is measured at the final
-checkpoint across all corruption conditions
-and includes associative reconstruction,
-gallery matching, and metric computation.
-All computational measurements are performed on
-a CPU using four computational threads and an
-evaluation batch size of 16.
+checkpoint across all corruption conditions.
 
+For Omniglot, evaluation includes associative
+reconstruction, gallery matching, and metric
+computation. For CIFAR-100, evaluation includes
+associative reconstruction and direct
+reconstruction-error computation.
+
+Clean and corrupted CIFAR-100 embeddings are
+computed in advance using the shared frozen
+encoder. Feature extraction is excluded from
+the reported associative memory timings.
+
+All computational measurements are performed
+on a CPU using four computational threads
+and an evaluation batch size of 16.
 \begin{table}[h]
 	\centering
+	\caption{
+		Associative memory performance under fixed storage
+		constraints ($N=5000$, $B=256$~KiB).
+		Results are averaged over 30 corruption conditions
+		within each seed and reported as mean $\pm$ standard
+		deviation across five seeds.
+		Acc. denotes Omniglot instance retrieval accuracy,
+		Rec. denotes CIFAR-100 gallery-free recovery rate,
+		MSE denotes mean squared reconstruction error per
+		coordinate, and F. denotes forgetting.
+		Accuracy, recovery, and forgetting are expressed
+		as percentages.
+		Both datasets use independently selected
+		hyperparameters.
+		Running Mean was evaluated only on CIFAR-100.
+		The best and second-best means for retrieval,
+		recovery, and MSE, ranked before rounding,
+		are indicated in bold and underlined, respectively.
+		Equivalent embedding configurations are treated
+		as tied.
+		Forgetting is not ranked because low forgetting
+		does not necessarily imply successful memory
+		acquisition.
+	}
+	\label{tab:reference_memory}
 	\scriptsize
 	\setlength{\tabcolsep}{2.5pt}
 	\renewcommand{\arraystretch}{1.15}
 	
-	\begin{tabular}{lccccccccc}
+	\begin{tabular}{lcccccc}
 		\toprule
 		& \multicolumn{3}{c}{Omniglot}
-		& \multicolumn{3}{c}{CIFAR-100 tuned}
-		& \multicolumn{3}{c}{CIFAR-100 transfer} \\
+		& \multicolumn{3}{c}{CIFAR-100 embeddings} \\
 		
 		\cmidrule(lr){2-4}
 		\cmidrule(lr){5-7}
-		\cmidrule(lr){8-10}
 		
 		Model
 		& Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$
-		& Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$
-		& Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$ \\
+		& Rec. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$ \\
 		\midrule
 		
 		Identity
-		& $35.50\pm0.20$ & $1.66\pm0.00$ & $16.53\pm0.77$
-		& $38.83\pm1.01$ & $1.66\pm0.00$ & $16.06\pm0.22$
-		& $\mathbf{38.83\pm1.01}$ & $1.66\pm0.00$ & $16.06\pm0.22$ \\
+		& $35.501\pm0.198$ & $1.662\pm0.004$ & $16.526\pm0.766$
+		& $33.733\pm0.542$ & $0.214\pm0.004$ & $0.000\pm0.000$ \\
+		
+		Running Mean
+		& -- & -- & --
+		& $0.000\pm0.000$ & $0.535\pm0.002$ & $0.000\pm0.000$ \\
 		
 		kNN
-		& $5.86\pm0.51$ & $\mathbf{0.53\pm0.00}$ & $56.08\pm1.56$
-		& $1.04\pm0.24$ & $\underline{0.16\pm0.00}$ & $33.35\pm0.76$
-		& $0.09\pm0.09$ & $\mathbf{0.13\pm0.00}$ & $3.45\pm0.92$ \\
+		& $5.860\pm0.514$ & $\mathbf{0.528\pm0.003}$ & $56.078\pm1.563$
+		& $3.184\pm1.111$ & $0.667\pm0.011$ & $59.806\pm0.892$ \\
 		
 		RBF
-		& $30.37\pm0.22$ & $\underline{0.57\pm0.00}$ & $\underline{8.72\pm0.54}$
-		& $10.02\pm0.94$ & $\mathbf{0.14\pm0.00}$ & $7.65\pm1.05$
-		& $8.27\pm0.81$ & $\underline{0.15\pm0.01}$ & $7.98\pm0.81$ \\
+		& $30.372\pm0.224$ & $\underline{0.574\pm0.005}$ & $8.718\pm0.539$
+		& $19.229\pm0.836$ & $0.349\pm0.003$ & $10.408\pm1.637$ \\
 		
 		Local RBF
-		& $32.38\pm0.50$ & $0.69\pm0.01$ & $12.90\pm0.57$
-		& $17.46\pm0.74$ & $0.25\pm0.01$ & $12.21\pm1.27$
-		& $1.27\pm0.30$ & $0.20\pm0.01$ & $7.53\pm2.21$ \\
+		& $32.384\pm0.502$ & $0.692\pm0.007$ & $12.895\pm0.566$
+		& $11.233\pm0.374$ & $0.300\pm0.001$ & $13.377\pm0.467$ \\
 		
 		Hopfield
-		& $27.69\pm0.71$ & $0.73\pm0.00$ & $14.96\pm1.41$
-		& $14.01\pm0.42$ & $0.42\pm0.00$ & $16.36\pm0.93$
-		& $11.71\pm0.37$ & $0.43\pm0.00$ & $6.67\pm0.42$ \\
+		& $27.691\pm0.711$ & $0.732\pm0.003$ & $14.958\pm1.405$
+		& $17.635\pm0.513$ & $0.192\pm0.002$ & $38.515\pm0.965$ \\
 		
 		Local Hopfield
-		& $26.96\pm0.80$ & $0.81\pm0.01$ & $14.30\pm1.61$
-		& $9.63\pm0.55$ & $0.43\pm0.00$ & $7.43\pm0.58$
-		& $9.63\pm0.55$ & $0.43\pm0.00$ & $7.43\pm0.58$ \\
+		& $26.956\pm0.804$ & $0.812\pm0.007$ & $14.302\pm1.610$
+		& $8.663\pm0.485$ & $0.205\pm0.002$ & $4.393\pm0.293$ \\
 		
 		FKM
-		& $36.37\pm0.23$ & $0.93\pm0.00$ & $15.19\pm0.65$
-		& $38.83\pm1.01$ & $1.01\pm0.00$ & $16.06\pm0.22$
-		& $37.10\pm0.82$ & $0.96\pm0.00$ & $15.48\pm0.32$ \\
+		& $36.365\pm0.228$ & $0.928\pm0.002$ & $15.185\pm0.655$
+		& $27.453\pm0.443$ & $0.194\pm0.003$ & $15.428\pm0.758$ \\
 		
 		AE
-		& $28.85\pm0.47$ & $0.73\pm0.01$ & $\mathbf{7.93\pm0.69}$
-		& $2.30\pm0.45$ & $0.50\pm0.00$ & $\underline{1.83\pm0.11}$
-		& $0.94\pm0.20$ & $0.51\pm0.00$ & $\underline{0.89\pm0.07}$ \\
+		& $28.855\pm0.471$ & $0.727\pm0.007$ & $7.934\pm0.695$
+		& $0.000\pm0.000$ & $0.448\pm0.012$ & $0.000\pm0.000$ \\
 		
 		AE-Replay
-		& $25.86\pm0.88$ & $0.73\pm0.00$ & $15.44\pm1.00$
-		& $0.44\pm0.27$ & $0.44\pm0.01$ & $\mathbf{1.45\pm0.15}$
-		& $0.32\pm0.28$ & $0.48\pm0.01$ & $\mathbf{0.68\pm0.17}$ \\
+		& $25.863\pm0.881$ & $0.735\pm0.004$ & $15.438\pm1.005$
+		& $0.000\pm0.000$ & $0.474\pm0.004$ & $0.000\pm0.000$ \\
 		
 		\midrule
 		
 		EN
-		& $35.49\pm0.20$ & $1.66\pm0.01$ & $17.09\pm0.81$
-		& $38.82\pm0.99$ & $1.66\pm0.00$ & $16.04\pm0.21$
-		& $37.98\pm1.16$ & $1.66\pm0.00$ & $16.56\pm0.27$ \\
+		& $35.495\pm0.198$ & $1.662\pm0.007$ & $17.095\pm0.807$
+		& $36.005\pm0.692$ & $0.207\pm0.004$ & $0.023\pm0.027$ \\
 		
 		EN-M
-		& $35.74\pm0.14$ & $1.57\pm0.00$ & $13.63\pm0.86$
-		& $35.98\pm0.86$ & $1.57\pm0.00$ & $12.34\pm0.34$
-		& $31.02\pm1.44$ & $1.53\pm0.00$ & $14.07\pm0.10$ \\
+		& $35.740\pm0.141$ & $1.572\pm0.003$ & $13.626\pm0.865$
+		& $36.005\pm0.692$ & $0.207\pm0.004$ & $0.023\pm0.027$ \\
 		
 		EN-N
-		& $36.50\pm0.19$ & $1.46\pm0.00$ & $16.15\pm0.81$
-		& $38.44\pm0.93$ & $1.56\pm0.00$ & $15.77\pm0.34$
-		& $\underline{38.44\pm0.94}$ & $1.56\pm0.00$ & $16.02\pm0.31$ \\
+		& $36.504\pm0.185$ & $1.460\pm0.003$ & $16.154\pm0.812$
+		& $\underline{37.101\pm0.682}$
+		& $\underline{0.183\pm0.003}$
+		& $0.470\pm0.080$ \\
 		
 		EN-MN
-		& $\underline{40.18\pm0.32}$ & $1.07\pm0.00$ & $14.11\pm0.70$
-		& $\underline{39.13\pm0.98}$ & $1.55\pm0.00$ & $15.64\pm0.39$
-		& $36.80\pm1.06$ & $1.29\pm0.00$ & $14.36\pm0.39$ \\
+		& $\underline{40.183\pm0.318}$
+		& $1.071\pm0.003$ & $14.109\pm0.696$
+		& $\underline{37.101\pm0.682}$
+		& $\underline{0.183\pm0.003}$
+		& $0.470\pm0.080$ \\
 		
 		EN-MN-NoHebb
-		& $\mathbf{40.38\pm0.32}$ & $1.07\pm0.00$ & $13.72\pm0.73$
-		& $\mathbf{39.26\pm0.88}$ & $1.29\pm0.00$ & $14.71\pm0.56$
-		& $36.37\pm1.07$ & $1.29\pm0.00$ & $13.62\pm0.29$ \\
+		& $\mathbf{40.379\pm0.318}$
+		& $1.068\pm0.003$ & $13.718\pm0.727$
+		& $\mathbf{37.164\pm0.657}$
+		& $\mathbf{0.183\pm0.003}$
+		& $0.361\pm0.089$ \\
 		
 		\bottomrule
 	\end{tabular}
-	
-	\caption{
-		Associative retrieval under fixed storage constraints
-		($N=5000$, $B=256$~KiB).
-		Results are averaged over 30 corruption conditions
-		within each seed and reported as mean $\pm$ standard
-		deviation across five seeds.
-		Acc. denotes retrieval accuracy, MSE denotes
-		mean squared reconstruction error per coordinate,
-		and F. denotes forgetting.
-		Accuracy and forgetting are expressed as percentages.
-		CIFAR-100 tuned uses dataset-specific hyperparameter
-		selection, whereas CIFAR-100 transfer uses
-		hyperparameters selected on Omniglot, with memories
-		acquired on CIFAR-100.
-		The best and second-best mean values in each column,
-		ranked before rounding, are indicated in bold and
-		underlined, respectively.
-	}
-	\label{tab:reference_memory}
 \end{table}
 Persistent storage and computational timings
 are reported separately to distinguish
@@ -6595,30 +7013,53 @@ For each seed and experimental configuration,
 identical observation sequences and corruption
 realizations are used across models.
 
-All retrieval metrics are computed separately
+All evaluation metrics are computed separately
 for each corruption condition.
 Unless otherwise specified, we first average
 each metric across the 30 corruption conditions
 within each seed and subsequently report
 the mean and standard deviation across
 the five seeds.
-Retrieval accuracy and forgetting are
-reported as percentages.
-
+Instance retrieval accuracy, gallery-free
+recovery rate, and forgetting are reported
+as percentages.
 
 
 
 \begin{table*}[t]
 	\centering
+	\caption{
+		Persistent storage and computational costs
+		at $N=5000$ and $B=256$~KiB.
+		Both datasets use independently tuned
+		hyperparameters.
+		Update time is reported per acquired observation,
+		while evaluation time is reported per query across
+		all 30 corruption conditions at the final checkpoint.
+		Evaluation includes reconstruction and metric
+		computation, with gallery matching only for Omniglot.
+		CIFAR-100 uses precomputed embeddings;
+		feature extraction time and frozen encoder storage
+		are excluded.
+		Computational timings are reported as mean
+		$\pm$ standard deviation across five seeds.
+		Persistent storage is identical across seeds
+		for each configuration.
+		Identity has no persistent associative storage.
+		Running Mean was evaluated only on CIFAR-100.
+	}
+	\label{tab:memory_efficiency}
 	\scriptsize
 	\setlength{\tabcolsep}{6pt}
 	\renewcommand{\arraystretch}{1.15}
+	
 	\begin{tabular}{lcccccc}
 		\toprule
 		& \multicolumn{3}{c}{Omniglot}
-		& \multicolumn{3}{c}{CIFAR-100} \\
+		& \multicolumn{3}{c}{CIFAR-100 embeddings} \\
 		\cmidrule(lr){2-4}
 		\cmidrule(lr){5-7}
+		
 		Model
 		& Storage & Update & Eval.
 		& Storage & Update & Eval. \\
@@ -6627,159 +7068,163 @@ reported as percentages.
 		\midrule
 		
 		Identity
-		& $0.00$
+		& $0.000$
 		& $0.001\pm0.000$ & $0.054\pm0.009$
-		& $0.00$
-		& $0.001\pm0.000$ & $0.138\pm0.013$ \\
+		& $0.000$
+		& $0.000\pm0.000$ & $0.001\pm0.001$ \\
+		
+		Running Mean
+		& -- & -- & --
+		& $2.008$
+		& $0.007\pm0.001$ & $0.001\pm0.000$ \\
 		
 		kNN
-		& $255.00$
+		& $255.000$
 		& $0.006\pm0.000$ & $0.081\pm0.008$
-		& $255.34$
-		& $0.005\pm0.000$ & $0.160\pm0.017$ \\
+		& $254.504$
+		& $0.005\pm0.001$ & $0.014\pm0.001$ \\
 		
 		RBF
-		& $255.00$
+		& $255.000$
 		& $0.141\pm0.010$ & $0.066\pm0.005$
-		& $255.34$
-		& $0.165\pm0.060$ & $0.147\pm0.026$ \\
+		& $254.504$
+		& $0.115\pm0.004$ & $0.013\pm0.001$ \\
 		
 		Local RBF
-		& $255.12$
+		& $255.125$
 		& $0.339\pm0.017$ & $0.104\pm0.011$
-		& $254.31$
-		& $0.344\pm0.025$ & $0.146\pm0.018$ \\
+		& $255.875$
+		& $0.288\pm0.004$ & $0.020\pm0.002$ \\
 		
 		Hopfield
-		& $255.00$
+		& $255.000$
 		& $0.006\pm0.000$ & $0.078\pm0.016$
-		& $255.34$
-		& $0.005\pm0.000$ & $0.125\pm0.004$ \\
+		& $254.504$
+		& $0.004\pm0.000$ & $0.007\pm0.000$ \\
 		
 		Local Hopfield
-		& $255.12$
+		& $255.125$
 		& $0.038\pm0.002$ & $0.110\pm0.023$
-		& $254.31$
-		& $0.027\pm0.001$ & $0.131\pm0.009$ \\
+		& $255.875$
+		& $0.028\pm0.000$ & $0.012\pm0.001$ \\
 		
 		FKM
-		& $255.52$
+		& $255.523$
 		& $0.007\pm0.002$ & $0.081\pm0.013$
-		& $254.17$
-		& $0.006\pm0.001$ & $0.129\pm0.003$ \\
+		& $255.898$
+		& $0.012\pm0.001$ & $0.052\pm0.003$ \\
 		
 		AE
-		& $255.50$
+		& $255.496$
 		& $2.253\pm0.168$ & $0.064\pm0.005$
-		& $255.16$
-		& $2.308\pm0.019$ & $0.120\pm0.003$ \\
+		& $254.246$
+		& $0.526\pm0.020$ & $0.003\pm0.000$ \\
 		
 		AE-Replay
-		& $255.25$
+		& $255.246$
 		& $3.474\pm0.082$ & $0.060\pm0.008$
-		& $249.08$
-		& $5.729\pm0.073$ & $0.113\pm0.003$ \\
+		& $254.121$
+		& $2.057\pm0.097$ & $0.002\pm0.000$ \\
 		
 		\midrule
 		
 		EN
-		& $255.12$
+		& $255.125$
 		& $2.438\pm0.146$ & $0.382\pm0.022$
-		& $254.31$
-		& $2.036\pm0.194$ & $0.288\pm0.038$ \\
+		& $255.875$
+		& $1.474\pm0.030$ & $0.134\pm0.011$ \\
 		
 		EN-M
-		& $255.12$
+		& $255.125$
 		& $2.502\pm0.145$ & $0.482\pm0.070$
-		& $254.31$
-		& $2.534\pm0.806$ & $0.336\pm0.046$ \\
+		& $255.875$
+		& $1.440\pm0.027$ & $0.152\pm0.007$ \\
 		
 		EN-N
-		& $255.12$
+		& $255.125$
 		& $2.936\pm0.365$ & $0.575\pm0.152$
-		& $254.31$
-		& $2.029\pm0.090$ & $0.314\pm0.017$ \\
+		& $255.875$
+		& $1.488\pm0.100$ & $0.155\pm0.010$ \\
 		
 		EN-MN
-		& $255.12$
+		& $255.125$
 		& $2.646\pm0.161$ & $0.612\pm0.099$
-		& $254.31$
-		& $2.211\pm0.171$ & $0.348\pm0.016$ \\
+		& $255.875$
+		& $1.496\pm0.047$ & $0.172\pm0.011$ \\
 		
 		EN-MN-NoHebb
-		& $255.12$
+		& $255.125$
 		& $0.298\pm0.042$ & $0.499\pm0.017$
-		& $254.31$
-		& $0.262\pm0.009$ & $0.326\pm0.040$ \\
+		& $255.875$
+		& $0.199\pm0.014$ & $0.165\pm0.008$ \\
 		
 		\bottomrule
 	\end{tabular}
-	\caption{
-		Persistent storage and computational costs
-		at $N=5000$ and $B=256$~KiB.
-		Both datasets use independently tuned
-		hyperparameters.
-		Update time is reported per acquired observation,
-		while evaluation time is reported per query across
-		all 30 corruption conditions at the final checkpoint
-		and includes gallery matching and metric computation.
-		Computational timings are reported as mean
-		$\pm$ standard deviation across five seeds.
-		Persistent storage is identical across seeds
-		for each configuration.
-		Identity performs direct gallery matching without
-		persistent associative storage.
-	}
-	\label{tab:memory_efficiency}
 \end{table*}
 \subsection{Associative Retrieval and Robustness}
 \label{app:distributed_robustness}
-On both Omniglot and CIFAR-100, EN-MN and
-EN-MN-NoHebb achieve the highest mean retrieval
-accuracy among the evaluated models with
-dataset-specific hyperparameters
+
+Normalized Energy Neurons achieve the highest mean
+retrieval or recovery rates among the evaluated
+models in both experimental settings under the
+reference storage budget
 (Table~\ref{tab:reference_memory}).
-On Omniglot, they outperform FKM by $3.81$
-and $4.01$ percentage points (pp), respectively,
-while their performance on CIFAR-100 is comparable
-to that of FKM and Identity.
-However, RBF-based memories and FKM generally
-achieve lower reconstruction errors, showing
-that better pixel-wise reconstruction does not
-necessarily lead to better instance retrieval.
 
-Sensitivity to cross-dataset hyperparameter
-transfer varies across models.
-The retrieval accuracy of EN-MN decreases by
-$2.33$~pp, compared with $1.73$~pp for FKM
-and $16.19$~pp for Local RBF.
-EN-N maintains nearly unchanged retrieval
-accuracy under transfer.
+On Omniglot, EN-MN and EN-MN-NoHebb outperform
+FKM by $3.81$ and $4.01$ percentage points (pp),
+respectively. However, several conventional
+associative memories achieve lower reconstruction
+errors, indicating that better pixel-wise
+reconstruction does not necessarily lead to
+better instance retrieval.
 
+On CIFAR-100, normalized Energy Neurons achieve
+mean gallery-free recovery rates of approximately
+$37.1\%$, compared with $33.73\%$ for Identity
+and $27.45\%$ for FKM. EN-MN-NoHebb achieves
+the highest mean recovery rate of $37.16\%$,
+outperforming FKM by $9.71$~pp.
 
-The robustness curves
-(Fig.~\ref{fig:reference_robustness}) show that
-normalized Energy Neuron models are more robust
-to Gaussian noise than most memory-based
-baselines, particularly on CIFAR-100.
-On Omniglot, the differences become more
-pronounced at higher noise intensities.
-Energy Neurons also exhibit favorable retrieval
-performance under intermediate masking levels,
-although FKM performs better under severe
-masking on Omniglot.
-When masking and additive noise are combined,
-the retrieval advantages become less consistent
-and depend on the dataset and corruption intensity.
+Unlike in the raw-image experiment, normalized
+Energy Neurons also achieve the lowest mean
+reconstruction errors among the evaluated models.
+EN-MN-NoHebb reduces reconstruction MSE by
+approximately $14.2\%$ relative to Identity
+and $5.7\%$ relative to FKM.
 
-Overall, distributed Energy Neuron memories
-provide competitive instance retrieval under
-fixed storage constraints, with particularly
-favorable performance under Gaussian noise.
-Their advantages are less consistent in terms
-of reconstruction fidelity and cross-dataset
-hyperparameter transfer.
+The two evaluation protocols provide different
+perspectives on associative memory performance.
+In gallery-based retrieval, the reconstructed
+observation is matched against the complete
+collection of previously encountered observations.
+Under isotropic additive Gaussian noise,
+Identity followed by Euclidean gallery matching
+implements maximum-likelihood instance retrieval.
 
+In the gallery-free setting, the memory system
+must reconstruct the target representation
+without access to the collection of clean
+observations. Identity therefore measures the
+information preserved by the corrupted input
+rather than the performance of an associative
+memory. Improvements over Identity indicate
+that the reconstruction procedure can recover
+information beyond that retained in the
+corrupted representation.
+
+The similar performance of EN-MN and
+EN-MN-NoHebb indicates that Hebbian plasticity
+does not consistently improve distributed
+associative retrieval under the considered
+experimental conditions.
+
+Overall, distributed Energy Neurons support
+continual associative memory in both raw pixel
+and pretrained representation spaces under
+fixed storage constraints. Their advantages
+in the embedding experiment extend beyond
+successful recovery to reconstruction fidelity,
+without requiring an external retrieval gallery.
 \begin{figure*}[!p]
 	\centering
 	
@@ -6787,20 +7232,24 @@ hyperparameter transfer.
 		figures/robustness_combined.png
 	}
 	\caption{
-		Associative retrieval robustness under
-		fixed storage constraints
-		($N=5000$, $B=256$~KiB).
-		The upper row (a--c) shows Omniglot results,
-		and the lower row (d--f) shows independently
-		tuned CIFAR-100 results.
+		Associative memory robustness under fixed storage
+		constraints ($N=5000$, $B=256$~KiB).
+		The upper row (a--c) shows Omniglot instance
+		retrieval accuracy, while the lower row (d--f)
+		shows gallery-free recovery of CIFAR-100 embeddings.
 		Panels (a,d) show additive Gaussian noise,
-		(b,e) random coordinate masking, and
-		(c,f) additive Gaussian noise under $75\%$
-		masking.
-		The masking axis uses
+		(b,e) masking, and (c,f) combined noise and masking.
+		Corruptions are applied directly to the image
+		vectors for Omniglot and to the input images
+		before feature extraction for CIFAR-100.
+		Combined corruption uses $75\%$ coordinate masking
+		for Omniglot and $0.25\%$ spatial pixel masking
+		for CIFAR-100.
+		The Omniglot masking axis uses
 		$-\log_{10}(1-r_{\mathrm{mask}})$,
 		with tick labels showing the original masking
-		probabilities.
+		probabilities, while the CIFAR-100 masking axis
+		is linear.
 		Curves represent means across five seeds,
 		with shaded regions indicating one standard
 		deviation.
@@ -6814,13 +7263,18 @@ hyperparameter transfer.
 	}
 	\caption{
 		Memory capacity and storage efficiency on
-		Omniglot (a--c) and CIFAR-100 (d--f).
-		Retrieval accuracy as a function of the number
-		of acquired observations $N$ (a,d) and storage
-		budget $B$ (b,e), and forgetting as a function
-		of $N$ (c,f).
+		Omniglot (a--c) and CIFAR-100 embeddings (d--f).
+		Panels (a,d) show performance as a function
+		of the number of acquired observations $N$,
+		(b,e) as a function of the storage budget $B$,
+		and (c,f) forgetting as a function of $N$.
+		Performance is measured by instance retrieval
+		accuracy for Omniglot and gallery-free recovery
+		rate for CIFAR-100.
+		Results are averaged over 30 corruption conditions
+		within each seed.
 		Unless varied, $N=5000$, $B=256$~KiB,
-		$M=16$, and $T=8$.
+		$M=16$, and $T=8$ for Energy Neurons.
 		Curves represent means across five seeds,
 		with shaded regions indicating one standard
 		deviation.
@@ -6828,8 +7282,6 @@ hyperparameter transfer.
 	\label{fig:capacity_memory}
 	
 \end{figure*}
-
-
 
 
 
@@ -6958,10 +7410,21 @@ $\bar{K}=K/M$, these expressions reduce to
 $\mathcal{O}(T\bar{K}d)$,
 $\mathcal{O}(T\bar{K}d)$, and
 $\mathcal{O}(\bar{K}d)$, respectively.
-The retrieval complexity excludes external
-gallery matching, which adds
-$\mathcal{O}(Nd)$ per query for a gallery
-of $N$ observations.
+The retrieval complexity describes associative
+reconstruction independently of the evaluation
+protocol.
+
+For Omniglot, external gallery matching adds
+$\mathcal{O}(Nd)$ operations per query for a
+gallery of $N$ observations.
+
+For CIFAR-100, gallery-free evaluation requires
+only $\mathcal{O}(d)$ additional operations
+to compute the reconstruction error and
+determine successful recovery.
+Consequently, evaluation does not introduce
+an additional dependence on the number of
+previously encountered observations.
 
 Mask-aware dynamics and activation normalization
 preserve the asymptotic complexity.
@@ -6980,11 +7443,18 @@ assuming fixed-precision storage, the total number
 of reserved center coordinates satisfies
 $Kk=\mathcal{O}(B)$.
 Consequently, dense relaxation has complexity
-$\mathcal{O}(TB)$, excluding external gallery
-matching. This relates the computational cost
-of retrieval directly to the available memory
-budget.
+$\mathcal{O}(TB)$.
+In the gallery-free setting, the total
+per-query evaluation complexity is
+$\mathcal{O}(TB+d)$, excluding feature extraction.
+In the gallery-based setting, it is
+$\mathcal{O}(TB+Nd)$.
 
+Thus, the computational cost of associative
+reconstruction is determined by the available
+memory budget and relaxation depth rather
+than the number of previously encountered
+observations.
 \begin{figure*}[!t]
 	\centering
 	
@@ -7039,7 +7509,7 @@ budget.
 		\toprule
 		& & & &
 		\multicolumn{4}{c|}{Omniglot} &
-		\multicolumn{4}{c}{CIFAR-100} \\
+		\multicolumn{4}{c}{CIFAR-100 embeddings} \\
 		
 		\cmidrule(lr){5-8}
 		\cmidrule(lr){9-12}
@@ -7049,7 +7519,7 @@ budget.
 		& $\Delta$MSE $\downarrow$
 		& Update $\downarrow$
 		& Eval. $\downarrow$
-		& $\Delta$Acc. $\uparrow$
+		& $\Delta$Rec. $\uparrow$
 		& $\Delta$MSE $\downarrow$
 		& Update $\downarrow$
 		& Eval. $\downarrow$ \\
@@ -7062,40 +7532,38 @@ budget.
 		
 		EN
 		& N & N & Y
-		& $0.00$ & $0.00$
-		& $1.00$ & $\mathbf{1.00}$
-		& $0.00$ & $0.00$
-		& $1.00$ & $\mathbf{1.00}$ \\
+		& $0.000$ & $0.000$
+		& $1.000$ & $\mathbf{1.000}$
+		& $0.000$ & $0.000$
+		& $1.000$ & $\mathbf{1.000}$ \\
 		
 		\midrule
 		
 		EN-M
 		& Y & N & Y
-		& $+0.25$ & $-0.09$
-		& $1.03$ & $1.26$
-		& $-2.84$ & $-0.09$
-		& $1.24$ & $1.17$ \\
+		& $+0.245$ & $-0.090$
+		& $1.026$ & $1.263$
+		& -- & -- & -- & -- \\
 		
 		EN-N
 		& N & Y & Y
-		& $+1.01$ & $-0.20$
-		& $1.20$ & $1.51$
-		& $-0.38$ & $-0.10$
-		& $1.00$ & $1.09$ \\
+		& $+1.009$ & $-0.202$
+		& $1.204$ & $1.507$
+		& -- & -- & -- & -- \\
 		
 		EN-MN
 		& Y & Y & Y
-		& $+4.69$ & $\mathbf{-0.59}$
-		& $1.09$ & $1.60$
-		& $+0.31$ & $-0.11$
-		& $1.09$ & $1.21$ \\
+		& $+4.688$ & $-0.591$
+		& $1.086$ & $1.605$
+		& $+1.096$ & $-0.023$
+		& $1.015$ & $1.285$ \\
 		
 		EN-MN-NoHebb
 		& Y & Y & N
-		& $\mathbf{+4.89}$ & $\mathbf{-0.59}$
-		& $\mathbf{0.12}$ & $1.31$
-		& $\mathbf{+0.44}$ & $\mathbf{-0.37}$
-		& $\mathbf{0.13}$ & $1.13$ \\
+		& $\mathbf{+4.884}$ & $\mathbf{-0.594}$
+		& $\mathbf{0.122}$ & $1.307$
+		& $\mathbf{+1.159}$ & $-0.023$
+		& $\mathbf{0.135}$ & $1.235$ \\
 		
 		\bottomrule
 	\end{tabular}

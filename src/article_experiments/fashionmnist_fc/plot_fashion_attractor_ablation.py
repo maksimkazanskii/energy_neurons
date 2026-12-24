@@ -15,9 +15,13 @@ import matplotlib.pyplot as plt
 parser = argparse.ArgumentParser()
 parser.add_argument("--root", type=Path, required=True)
 parser.add_argument("--out", type=Path, required=True)
-parser.add_argument("--fixed-root", type=Path, required=True,
+parser.add_argument("--fixed-root", type=Path, required=False,
                     help="Matching final-checkpoint Fixed EN reference runs")
+parser.add_argument("--class-only", action="store_true")
 args = parser.parse_args()
+
+if not args.class_only and args.fixed_root is None:
+    parser.error("--fixed-root is required unless --class-only is used")
 
 args.out.mkdir(parents=True, exist_ok=True)
 
@@ -47,6 +51,26 @@ def save(fig, name):
         path = args.out / f"{name}.{ext}"
         fig.savefig(path, dpi=300)
         print(f"Saved: {path}")
+
+    panels = {'fashion_class_count': 'c'}
+
+    if name in panels:
+        letter = panels[name]
+
+        fig.axes[0].set_title(
+            f"({letter})",
+            loc="left",
+            fontsize=13,
+            fontweight="bold",
+            pad=8,
+        )
+
+        fig.tight_layout(rect=(0, 0.15, 1, 1))
+
+        for ext in ("pdf", "png"):
+            path = args.out / f"{name}_{letter}.{ext}"
+            fig.savefig(path, dpi=300)
+            print(f"Saved: {path}")
 
     plt.close(fig)
 
@@ -125,6 +149,9 @@ ax.set_axisbelow(True)
 
 fig.tight_layout(rect=(0, 0.15, 1, 1))
 save(fig, "fashion_class_count")
+
+if args.class_only:
+    raise SystemExit(0)
 
 
 # --------------------------------------------------
