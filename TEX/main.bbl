@@ -1,4 +1,4 @@
-\begin{thebibliography}{55}
+\begin{thebibliography}{58}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -13,11 +13,17 @@ Aljundi, R., Kelchtermans, K., and Tuytelaars, T.
   and Pattern Recognition}, pp.\  11254--11263, 2019.
 \newblock \doi{10.1109/CVPR.2019.01151}.
 
-\bibitem[Ba et~al.(2016)Ba, Hinton, Mnih, Leibo, and Ionescu]{ba2016fast}
+\bibitem[Ba et~al.(2016{\natexlab{a}})Ba, Hinton, Mnih, Leibo, and
+  Ionescu]{ba2016fast}
 Ba, J., Hinton, G.~E., Mnih, V., Leibo, J.~Z., and Ionescu, C.
 \newblock Using fast weights to attend to the recent past.
 \newblock In \emph{Advances in Neural Information Processing Systems},
-  volume~29, 2016.
+  volume~29, 2016{\natexlab{a}}.
+
+\bibitem[Ba et~al.(2016{\natexlab{b}})Ba, Kiros, and Hinton]{ba2016layer}
+Ba, J.~L., Kiros, J.~R., and Hinton, G.~E.
+\newblock Layer normalization.
+\newblock \emph{arXiv preprint arXiv:1607.06450}, 2016{\natexlab{b}}.
 
 \bibitem[Bai et~al.(2019)Bai, Kolter, and Koltun]{bai2019deep}
 Bai, S., Kolter, J.~Z., and Koltun, V.
@@ -50,6 +56,13 @@ Buzzega, P., Boschini, M., Porrello, A., Abati, D., and Calderara, S.
 \newblock In \emph{Advances in Neural Information Processing Systems},
   volume~33, pp.\  15920--15930, 2020.
 
+\bibitem[Byrd et~al.(1995)Byrd, Lu, Nocedal, and Zhu]{byrd1995limited}
+Byrd, R.~H., Lu, P., Nocedal, J., and Zhu, C.
+\newblock A limited memory algorithm for bound constrained optimization.
+\newblock \emph{SIAM Journal on Scientific Computing}, 16\penalty0
+  (5):\penalty0 1190--1208, 1995.
+\newblock \doi{10.1137/0916069}.
+
 \bibitem[Carpenter \& Grossberg(1987)Carpenter and
   Grossberg]{carpenter1987massively}
 Carpenter, G.~A. and Grossberg, S.
@@ -61,14 +74,14 @@ Carpenter, G.~A. and Grossberg, S.
 
 \bibitem[Carreira-Perpi{\~n}{\'a}n(2000)]{carreira2000mode}
 Carreira-Perpi{\~n}{\'a}n, M.~{\'A}.
-\newblock Mode-finding for mixtures of gaussian distributions.
+\newblock Mode-finding for mixtures of {Gaussian} distributions.
 \newblock \emph{IEEE Transactions on Pattern Analysis and Machine
   Intelligence}, 22\penalty0 (11):\penalty0 1318--1323, 2000.
 \newblock \doi{10.1109/34.888716}.
 
 \bibitem[Carreira-Perpi{\~n}{\'a}n(2007)]{carreira2007gaussian}
 Carreira-Perpi{\~n}{\'a}n, M.~{\'A}.
-\newblock Gaussian mean-shift is an {EM} algorithm.
+\newblock {Gaussian} mean-shift is an {EM} algorithm.
 \newblock \emph{IEEE Transactions on Pattern Analysis and Machine
   Intelligence}, 29\penalty0 (5):\penalty0 767--776, 2007.
 \newblock \doi{10.1109/TPAMI.2007.1057}.
@@ -102,9 +115,8 @@ Cover, T.~M. and Hart, P.~E.
   (1):\penalty0 21--27, 1967.
 \newblock \doi{10.1109/TIT.1967.1053964}.
 
-\bibitem[Deng et~al.(2009)Deng, Dong, Socher, Li, Li, and
-  Fei-Fei]{deng2009imagenet}
-Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., and Fei-Fei, L.
+\bibitem[Deng et~al.(2009)Deng, Dong, Socher, Li, Li, and Li]{deng2009imagenet}
+Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., and Li, F.-F.
 \newblock {ImageNet}: A large-scale hierarchical image database.
 \newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition},
   pp.\  248--255, 2009.
@@ -189,6 +201,11 @@ Hopfield, J.~J.
 Kanerva, P.
 \newblock \emph{Sparse Distributed Memory}.
 \newblock MIT Press, 1988.
+
+\bibitem[Kingma \& Ba(2015)Kingma and Ba]{kingma2015adam}
+Kingma, D.~P. and Ba, J.
+\newblock Adam: A method for stochastic optimization.
+\newblock In \emph{International Conference on Learning Representations}, 2015.
 
 \bibitem[Kirkpatrick et~al.(2017)Kirkpatrick, Pascanu, Rabinowitz, Veness,
   Desjardins, Rusu, Milan, Quan, Ramalho, Grabska-Barwinska, Hassabis, Clopath,
@@ -374,7 +391,8 @@ Vincent, P., Larochelle, H., Bengio, Y., and Manzagol, P.-A.
 \bibitem[Virtanen et~al.(2020)Virtanen, Gommers, Oliphant,
   et~al.]{virtanen2020scipy}
 Virtanen, P., Gommers, R., Oliphant, T.~E., et~al.
-\newblock Scipy 1.0: Fundamental algorithms for scientific computing in python.
+\newblock {SciPy} 1.0: Fundamental algorithms for scientific computing in
+  {Python}.
 \newblock \emph{Nature Methods}, 17:\penalty0 261--272, 2020.
 \newblock \doi{10.1038/s41592-019-0686-2}.
 
@@ -393,7 +411,7 @@ Watson, G.~S.
 
 \bibitem[Xiao et~al.(2017)Xiao, Rasul, and Vollgraf]{xiao2017fashion}
 Xiao, H., Rasul, K., and Vollgraf, R.
-\newblock Fashion-mnist: a novel image dataset for benchmarking machine
+\newblock {Fashion-MNIST}: A novel image dataset for benchmarking machine
   learning algorithms.
 \newblock \emph{arXiv preprint arXiv:1708.07747}, 2017.
 
@@ -403,6 +421,7 @@ Yu, L., Twardowski, B., Liu, X., Herranz, L., Wang, K., Cheng, Y., Jui, S., and
   van~de Weijer, J.
 \newblock Semantic drift compensation for class-incremental learning.
 \newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
-  and Pattern Recognition}, 2020.
+  and Pattern Recognition}, pp.\  6982--6991, 2020.
+\newblock \doi{10.1109/CVPR42600.2020.00701}.
 
 \end{thebibliography}

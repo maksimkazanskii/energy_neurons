@@ -2,6 +2,10 @@
 
 Research code accompanying the manuscript *Energy Neurons: Learning with Adaptive Internal Energy Landscapes* by Maksim A. Kazanskii (Independent Researcher).
 
+**Paper:** [arXiv:2612.42373](https://arxiv.org/abs/2612.42373) · [PDF](https://arxiv.org/pdf/2612.42373)
+
+> **Documentation disclosure:** This README is AI-generated (ChatGPT), based on the author-provided manuscript and repository information.
+
 ## Contents
 
 - [Overview](#overview)
@@ -45,16 +49,16 @@ The following values summarize the manuscript's reported experiments; they are r
 | Two Spirals | At width 6 and 32 relaxation steps, Fixed EN attains 85.24 ± 9.81% test accuracy versus 75.71 ± 8.89% for the MLP. |
 | Fashion-MNIST | Local adaptation increases component count from 256 to 1,024 while reducing detected minima; classification accuracy remains comparable, with higher inference cost when relaxation is enabled. |
 
-Distributed instance retrieval at 5,000 observations and 256 KiB (dataset-specific tuning, mean ± standard deviation over five seeds, each averaged over 30 corruption conditions):
+Distributed associative memory at 5,000 observations and 256 KiB (dataset-specific tuning, mean ± standard deviation over five seeds, each averaged over 30 corruption conditions):
 
-| Method | Omniglot (%) | CIFAR-100 (%) |
+| Method | Omniglot retrieval (%) | CIFAR-100 gallery-free recovery (%) |
 | --- | ---: | ---: |
-| Identity | 35.50 ± 0.20 | 38.83 ± 1.01 |
-| Flexible Kernel Memory | 36.37 ± 0.23 | 38.83 ± 1.01 |
-| EN-MN | 40.18 ± 0.32 | 39.13 ± 0.98 |
-| EN-MN-NoHebb | **40.38 ± 0.32** | **39.26 ± 0.88** |
+| Identity | 35.50 ± 0.20 | 33.73 ± 0.54 |
+| Flexible Kernel Memory | 36.37 ± 0.23 | 27.45 ± 0.44 |
+| EN-MN | 40.18 ± 0.32 | 37.10 ± 0.68 |
+| EN-MN-NoHebb | **40.38 ± 0.32** | **37.16 ± 0.66** |
 
-These are selected results from the full comparison. The advantages are dataset-dependent; the differences on CIFAR-100 are small, and the reported standard deviations alone do not establish statistical significance. The Identity baseline is especially important because retrieval uses an external clean-image evaluation gallery. The full manuscript reports all baselines, reconstruction errors, forgetting, transfer, and computational costs.
+These are selected results from Table 3 of the supplied manuscript. Omniglot uses a clean-image evaluation gallery; CIFAR-100 uses direct embedding reconstruction without a gallery. The results are not directly comparable across datasets. Energy Neurons incur higher computational costs than several baselines, and the reported standard deviations alone do not establish statistical significance.
 
 ## Getting started
 
@@ -123,9 +127,9 @@ python src/article_experiments/continual_learning/one_neuron_fixed_sigma_continu
 | Fashion-MNIST | Classification and attractor organization | Flattened 28 × 28 grayscale images; 784 input coordinates |
 | CIFAR-100 (natural features) | Single-neuron associative memory | Unit-normalized 2,048-dimensional features from a frozen ImageNet-pretrained ResNet-50 |
 | Omniglot | Distributed associative memory | Resized 16 × 16 grayscale images; 256 coordinates |
-| CIFAR-100 (pixels) | Distributed associative memory | Resized 16 × 16 RGB images; 768 coordinates |
+| CIFAR-100 (embeddings) | Distributed associative memory | Frozen ImageNet-pretrained ResNet-18, 512-dimensional features from images resized to 128 × 128 |
 
-For distributed memory, each flattened vector is rescaled to have Euclidean norm equal to the square root of its dimensionality. The image streams are sampled without replacement, with no class labels or task boundaries presented to the memory models. Development images used for tuning are excluded from final evaluation streams.
+For distributed memory, each representation is rescaled to have Euclidean norm equal to the square root of its dimensionality. The image streams are sampled without replacement, with no class labels or task boundaries presented to the memory models. Development images used for tuning are excluded from final evaluation streams.
 
 The two CIFAR-100 experiments use different input representations and different acquisition protocols. Their results should not be combined into a single performance comparison. Dataset download locations and pretrained weight availability are controlled by the corresponding experiment implementations; inspect their CLI options before running.
 
@@ -146,34 +150,104 @@ All paths below are relative to `src/article_experiments/`. The map follows the 
 | Two Spirals classification and ablations | `spiral_pilot/spirals_multidimensional.py`, `spirals_alpha_sweep.py`, `spirals_hebb_dynamics.py` | `spiral_pilot/plot_spirals_ablations.py`, `plot_spirals_alpha.py`, `table_spirals_steps.py`, `table_spirals_alpha.py`, `table_spirals_multidimensional.py` |
 | Fashion-MNIST classification and attractor ablations | `fashionmnist_fc/fashion_mnist_energy.py`, `fashion_mnist_energy_attractor_ablation.py`, `fashion_mnist_energy_robustness_alpha.py` | `fashionmnist_fc/plot_fashion_attractor_ablation.py`, `plot_fashion_robustness.py`, `table_fashion_alpha.py`, `table_fashion_steps.py`, `table_fashion_attractor_ablation.py` |
 | Distributed memory: Omniglot | `omniglot_final/omniglot_final.py`, `run_omniglot_final.py`, `run_d4_full.sh` | `omniglot_final/analyze_omniglot_final.py` |
-| Distributed memory: CIFAR-100 | `cifar100_final/cifar100_final.py`, `cifar100_new_baselines.py`, `run_cifar100_d4_full.sh` | `cifar100_final/analyze_cifar100_final.py` |
-| Distributed memory comparisons, capacity, mechanisms and efficiency | `omniglot_final/`, `cifar100_final/` | `last_experiment_stats/` |
+| Distributed memory: CIFAR-100 embeddings | `cifar100_embedding_associative/memory_engine.py`, `run_embeddings.py`, `run_embeddings_two_params.py`, `run_embeddings_sweeps.py` | `d4_stats/plot_reference_memory_embeddings.py` |
+| Distributed memory comparisons, capacity, mechanisms and efficiency | `omniglot_final/`, `cifar100_final/` | `d4_stats/` |
 
 When several filenames appear in a cell, unqualified filenames are in the same directory as the first file.
 
 ## Repository structure
 
+The Python-only source tree below contains 64 files from the supplied repository inventory, excluding archived and legacy directories.
+
 ```text
 src/
-├── article_experiments/
-│   ├── core/                       # Adaptive Gaussian Energy Neuron
-│   ├── 1d_evolution/               # One-dimensional landscape evolution
-│   ├── 2d_rho_evolution/           # Hebbian mixing and attractor capacity
-│   ├── multidimensional/          # Dimensionality and bandwidth sweeps
-│   ├── continual_learning/        # Sequential synthetic memory and geometry
-│   ├── hetero_robustness/          # Heterogeneous noise experiments
-│   ├── cifar_100_single_neuron/    # Single-neuron memory in ResNet-50 features
-│   ├── spiral_pilot/               # Two Spirals classification
-│   ├── fashionmnist_fc/            # Fashion-MNIST classification
-│   ├── omniglot_final/             # Distributed memory on Omniglot
-│   ├── cifar100_final/             # Distributed memory on CIFAR-100
-│   ├── last_experiment_stats/     # Distributed memory tables and figures
-│   ├── omniglot_legacy/            # Earlier Omniglot experiments
-│   └── legacy/                    # Archived experiments
-└── legacy/                         # Earlier prototypes
+└── article_experiments/
+    ├── 1d_evolution/
+    │   └── plot_1d_25_adaptive.py
+    ├── 2d_rho_evolution/
+    │   ├── 2by2_plot.py
+    │   ├── plot_energy_neurons_rho.py
+    │   └── stats_sweep.py
+    ├── cifar100_embedding_associative/
+    │   ├── memory_engine.py
+    │   ├── run_embeddings.py
+    │   ├── run_embeddings_sweeps.py
+    │   └── run_embeddings_two_params.py
+    ├── cifar100_final/
+    │   ├── analyze_cifar100_final.py
+    │   ├── cifar100_final.py
+    │   ├── cifar100_new_baselines.py
+    │   ├── plan.py
+    │   ├── run_cifar100_final.py
+    │   ├── run_cifar100_tuned_full.py
+    │   ├── tune_cifar100.py
+    │   └── tune_cifar100_new_baselines.py
+    ├── cifar_100_single_neuron/
+    │   ├── cifar100_single_neuron_memory.py
+    │   └── plot_cifar_single_neuron_results.py
+    ├── continual_learning/
+    │   ├── analyze_basin_results.py
+    │   ├── analyze_hessian_results.py
+    │   ├── basin_attraction_continual.py
+    │   ├── hessian_continual_analysis.py
+    │   ├── one_neuron_adaptive_sigma_continual.py
+    │   ├── one_neuron_fixed_sigma_continual.py
+    │   ├── plot_sigma_continual_comparison.py
+    │   └── stats_table.py
+    ├── core/
+    │   └── one_neuron_adaptive_gaussian.py
+    ├── d4_stats/
+    │   ├── plot_capacity_memory_embeddings.py
+    │   ├── plot_figure3.py
+    │   ├── plot_mechanism_memory_embeddings.py
+    │   ├── plot_reference_memory_embeddings.py
+    │   └── table_mechanism_memory_embeddings.py
+    ├── fashionmnist_fc/
+    │   ├── fashion_mnist_energy.py
+    │   ├── fashion_mnist_energy_attractor_ablation.py
+    │   ├── fashion_mnist_energy_robustness_alpha.py
+    │   ├── plot_fashion_attractor_ablation.py
+    │   ├── plot_fashion_robustness.py
+    │   ├── table_fashion_alpha.py
+    │   ├── table_fashion_attractor_ablation.py
+    │   └── table_fashion_steps.py
+    ├── hetero_robustness/
+    │   ├── heterogeneous_noise_core.py
+    │   ├── plot_heterogeneous_noise.py
+    │   └── plot_heterogeneous_noise_v5.py
+    ├── multidimensional/
+    │   ├── plot_multidimensional.py
+    │   ├── plot_sigma_adaptive.py
+    │   ├── plot_sigma_sweep.py
+    │   ├── sigma_N_sweep.py
+    │   └── sigma_sweep.py
+    ├── omniglot_final/
+    │   ├── analyze_omniglot_final.py
+    │   ├── omniglot_final.py
+    │   ├── plan.py
+    │   ├── run_omniglot_final.py
+    │   ├── run_omniglot_missing_energy.py
+    │   └── tune_d4_full.py
+    └── spiral_pilot/
+        ├── plot_spiral_architechture.py
+        ├── plot_spirals_ablations.py
+        ├── plot_spirals_alpha.py
+        ├── plot_spirals_dataset.py
+        ├── spirals_alpha_sweep.py
+        ├── spirals_hebb_dynamics.py
+        ├── spirals_multidimensional.py
+        ├── table_spirals_alpha.py
+        ├── table_spirals_multidimensional.py
+        └── table_spirals_steps.py
 ```
 
-The experiment directories also contain analysis utilities and, in some cases, launch scripts and local README files. Archived implementations, backup files, and Python caches are not the primary entry points for the paper.
+To regenerate this tree from the repository root:
+
+```bash
+tree -P '*.py' --prune -I '.venv|venv|__pycache__|.git|*legacy*' src
+```
+
+Shell launchers and other non-Python files are omitted from this listing.
 
 ## Running experiments
 
@@ -244,7 +318,7 @@ Other launch scripts for single-neuron parameter sweeps:
 
 #### 1.3 Natural-image representations
 
-The natural-image single-neuron experiment uses unit-normalized, 2048-dimensional features extracted from CIFAR-100 images by a frozen, ImageNet-pretrained ResNet-50. It is separate from the distributed CIFAR-100 experiment, which operates on resized image pixels.
+The natural-image single-neuron experiment uses unit-normalized, 2048-dimensional features extracted from CIFAR-100 images by a frozen, ImageNet-pretrained ResNet-50. It is separate from the distributed CIFAR-100 experiment, which operates on 512-dimensional ResNet-18 embeddings.
 
 ```bash
 python src/article_experiments/cifar_100_single_neuron/cifar100_single_neuron_memory.py --help
@@ -311,89 +385,59 @@ For Fashion-MNIST, use the `table_fashion_*.py` scripts for summary statistics a
 
 ### 3. Distributed continual associative memory
 
-The distributed experiments use unlabeled streams of resized Omniglot and CIFAR-100 images. They compare Energy Neurons and their variants against Identity, kNN, global and local RBF memories, global and local Hopfield memories, Flexible Kernel Memory, autoencoders, and autoencoders with replay.
+The reference protocol uses 5,000 sequential unlabeled observations, 256 KiB persistent storage, 16 local memory units and eight EN relaxation steps. Development images are excluded from final evaluation streams.
 
-The reference setting in the main manuscript uses 5,000 observations, a persistent memory budget of 256 KiB, 16 local memory units and eight Energy Neuron relaxation steps. Additional experiments vary stream size, storage budget, corruption severity, local memory unit count and relaxation depth. Hyperparameters for memory-based methods are selected on held-out development streams to maximize instance retrieval accuracy.
+| Setting | Omniglot | CIFAR-100 embeddings |
+| --- | --- | --- |
+| Representation | 256 pixel coordinates | 512 ResNet-18 features |
+| Gaussian noise | 0, 0.5, 1, 1.5, 2, 3 | 0, 0.02, 0.025, 0.03, 0.04, 0.05 |
+| Mask probability | 0, 0.5, 0.75, 0.9, 0.95 | 0, 0.001, 0.0025, 0.005, 0.0075 |
+| Evaluation | Gallery-based instance retrieval | Gallery-free recovery (per-coordinate MSE ≤ 0.1) |
+| Fidelity coefficient | 1.2 | 0.3 |
 
-#### 3.1 Configurations and evaluation
+Each dataset uses 30 corruption combinations and five final evaluation seeds. CIFAR-100 corruption is applied before feature extraction; the pixel mask is not supplied to the memory model. Hyperparameter selection screens 25 configurations on one development seed, then evaluates the best three on three development seeds. The objective is retrieval accuracy or recovery rate, respectively, with MSE as tie-breaker.
 
-| Parameter | Reference or sweep values |
-| --- | --- |
-| Stream length | 1,000; 2,000; 5,000; 10,000 (reference: 5,000) |
-| Persistent storage | 64, 128, 256, 512 KiB (reference: 256 KiB) |
-| Local units | 1, 4, 16, 64 (reference: 16) |
-| EN relaxation depth | 1, 4, 8, 16, 32 (reference: 8) |
-| Gaussian query noise standard deviation | 0, 0.5, 1, 1.5, 2, 3 |
-| Mask probability | 0, 0.5, 0.75, 0.9, 0.95 |
-| Corruption conditions | All 30 noise–mask combinations |
-| Final evaluation | 5 random seeds |
+Additional sweeps: stream length 1,000–10,000; storage 64–512 KiB; local units 1, 4, 16, 64; relaxation steps 1, 4, 8, 16, 32. See Appendix D for exact settings and storage accounting.
 
-The stream-length and storage sweeps retain the other reference settings. Each memory-based method is tuned independently on each dataset using two hyperparameters: 25 configurations are screened on one development seed, then the best three are evaluated across three development seeds. Mean instance retrieval accuracy is the tuning objective, with reconstruction MSE as the tie-breaker. Identity has no tunable parameters. For hyperparameter transfer, Omniglot settings are applied to CIFAR-100, while target observations and memory contents are acquired anew.
-
-| Energy Neuron variant | Mask-aware distance | Activation normalization | Hebbian reinforcement |
-| --- | :---: | :---: | :---: |
+| Variant | Mask-aware | Normalized | Hebbian reinforcement |
+| --- | --- | --- | --- |
 | EN | No | No | Yes |
 | EN-M | Yes | No | Yes |
 | EN-N | No | Yes | Yes |
 | EN-MN | Yes | Yes | Yes |
 | EN-MN-NoHebb | Yes | Yes | No |
 
-Novelty-driven component allocation remains part of EN-MN-NoHebb; this variant disables Hebbian reinforcement rather than disabling memory acquisition.
+Novelty-driven allocation remains active in NoHebb. For fully observed embeddings, EN and EN-M are equivalent under identical settings, as are EN-N and EN-MN.
 
-#### 3.2 Execution order
+#### Execution order
 
-The final distributed experiment scripts are organized as follows:
-
-| Purpose | Omniglot (`omniglot_final/`) | CIFAR-100 (`cifar100_final/`) |
-| --- | --- | --- |
-| Implementation | `omniglot_final.py` | `cifar100_final.py`, `cifar100_new_baselines.py` |
-| Experimental plans | `plan.py` | `plan.py` |
-| Hyperparameter tuning | `tune_d4_full.py` | `tune_cifar100.py`, `tune_cifar100_new_baselines.py` |
-| Full experiment launch | `run_d4_full.sh` | `run_cifar100_d4_full.sh` |
-| Mechanistic ablations | `run_omniglot_d4_mechanism.sh` | `run_cifar100_d4_mechanism.sh` |
-| CIFAR-100 hyperparameter transfer | — | `run_cifar100_d4_transfer.sh` |
-| Python runners | `run_omniglot_final.py`, `run_omniglot_missing_energy.py` | `run_cifar100_final.py`, `run_cifar100_tuned_full.py` |
-| Result analysis | `analyze_omniglot_final.py` | `analyze_cifar100_final.py` |
-
-First inspect the final launcher settings:
+Inspect the Python entry points before running full experiments:
 
 ```bash
-sed -n '1,200p' src/article_experiments/omniglot_final/run_d4_full.sh
-sed -n '1,200p' src/article_experiments/cifar100_final/run_cifar100_d4_full.sh
+python src/article_experiments/omniglot_final/tune_d4_full.py --help
+python src/article_experiments/omniglot_final/run_omniglot_final.py --help
+python src/article_experiments/cifar100_embedding_associative/run_embeddings_two_params.py --help
+python src/article_experiments/cifar100_embedding_associative/run_embeddings.py --help
+python src/article_experiments/cifar100_embedding_associative/run_embeddings_sweeps.py --help
 ```
 
-After adapting any machine-specific paths, select the tuning, full-run, mechanism, or transfer launcher appropriate for your experiment. Generate the tuned configurations before using any runner that expects their outputs. Run both datasets' reference and sweep experiments before creating the final cross-dataset figures and tables. Do not mix earlier tuning configurations or results with the final reference experiments.
+These paths are present in the supplied inventory; CLI compatibility has not been tested. Tune on development streams, run reference experiments, then run capacity and mechanism sweeps. Do not mix pixel-based CIFAR-100 outputs with the embedding protocol.
 
-Inspect these launch scripts before execution to check dataset locations, output directories, environment paths and the intended configuration. See also the [CIFAR-100 experiment README](src/article_experiments/cifar100_final_legacy/README.md).
-
-The manuscript uses instance retrieval rather than classification accuracy in these experiments. Retrieval is evaluated by nearest-neighbor matching against a gallery of previously observed clean images. The gallery is used only during evaluation and is excluded from the persistent memory budget for all methods, including Identity.
-
-#### 3.3 Storage and metrics
-
-- **Persistent storage:** The byte budget counts stored memory components and the model-specific persistent state defined in the appendix. For distributed Gaussian memories, stored centers and strengths are 32-bit floats and each local unit includes a 64-bit allocation counter.
-- **Instance retrieval accuracy:** Fraction of reconstructed queries matched to the correct previously encountered image, not its category.
-- **Reconstruction MSE:** Mean squared difference between the reconstruction and clean query target, per coordinate.
-- **Forgetting:** Loss relative to previous retrieval performance; increasing the gallery size can make the task harder even for non-learning methods. Low forgetting alone does not demonstrate good memory retention.
-- **Acquisition time:** Time per incoming observation.
-- **Evaluation time:** Time per query, including gallery matching and metric computation, not relaxation alone.
-
-The clean gallery is not part of the stored memory of any compared algorithm. The measurements therefore assess associative reconstruction under a model storage budget with a common external evaluation procedure, not total system storage for standalone instance identification.
+Persistent storage counts model-specific state as defined in Appendix D. The frozen feature encoder and external Omniglot evaluation gallery are not included in the memory budget. Timing comparisons are hardware-dependent; CIFAR-100 timings exclude feature extraction.
 
 ## Distributed memory figures and tables
 
-After generating the experimental outputs, use the scripts in `src/article_experiments/last_experiment_stats/`:
+Analysis scripts in `src/article_experiments/d4_stats/`:
 
-| Script | Purpose |
+| Script | Intended analysis |
 | --- | --- |
-| `plot_reference_memory_updated.py` | Updated reference comparisons and robustness plots |
-| `plot_reference_memory.py` | Earlier reference comparison plotting utility |
-| `plot_capacity_memory.py` | Retrieval, forgetting and storage capacity sweeps |
-| `plot_mechanism_memory.py` | Effects of relaxation depth and the number of local memory units, including computational cost |
-| `table_d4_full_5000.sh` | Reference retrieval, reconstruction and forgetting table for 5,000 observations |
-| `table_efficiency_d4_full.sh` | Computational efficiency table |
-| `table_mechanism_memory.py` | Mechanistic ablation statistics |
+| `plot_figure3.py` | Main distributed-memory figure |
+| `plot_reference_memory_embeddings.py` | Reference comparisons |
+| `plot_capacity_memory_embeddings.py` | Capacity and storage sweeps |
+| `plot_mechanism_memory_embeddings.py` | Mechanism and relaxation sweeps |
+| `table_mechanism_memory_embeddings.py` | Mechanism statistics |
 
-Inspect the plotting arguments and expected input directory structure before running these scripts. Use the final `d4_full` results for the main distributed-memory comparisons rather than the earlier `d4_legacy` results.
+Inspect script arguments and input paths before use. The mapping is based on filenames, not executed tests.
 
 ## Reproducing the main manuscript
 
@@ -404,15 +448,15 @@ The following map identifies the figures by their manuscript filenames and the p
 | Single-neuron sequential acquisition, capacity and noise | `sequential_retrieval.png`, `bandwidth_capacity.png`, `noise_retrieval.png` | `cifar_100_single_neuron/plot_cifar_single_neuron_results.py` |
 | Two Spirals accuracy and latency | `spirals_steps.png`, `spirals_latency.png` | `spiral_pilot/plot_spirals_ablations.py` |
 | Fashion-MNIST class-count ablation | `fashion_class_count.png` | `fashionmnist_fc/plot_fashion_attractor_ablation.py` |
-| Distributed memory Gaussian-noise robustness | `omniglot_noise.png`, `cifar100_noise.png` | `last_experiment_stats/plot_reference_memory_updated.py` |
-| Distributed memory evaluation time | `mechanism_c_omniglot_steps_evaluation_ms.png` | `last_experiment_stats/plot_mechanism_memory.py` |
+| Distributed memory Gaussian-noise robustness | `omniglot_noise.png`, `cifar100_noise.png` | `d4_stats/plot_reference_memory_embeddings.py` |
+| Distributed memory evaluation time | `mechanism_c_omniglot_steps_evaluation_ms.png` | `d4_stats/plot_mechanism_memory_embeddings.py` |
 
 | Main table | Aggregation entry point |
 | --- | --- |
 | Sequential synthetic memory | `continual_learning/stats_table.py` plus basin robustness analysis for conditional noise tolerance |
 | Fashion-MNIST classification and internal landscape counts | `fashionmnist_fc/table_fashion_alpha.py` |
-| Distributed retrieval, reconstruction and forgetting | `last_experiment_stats/table_d4_full_5000.sh` |
-| Distributed computational costs | `last_experiment_stats/table_efficiency_d4_full.sh` |
+| Distributed retrieval, reconstruction and forgetting | Reference run outputs; Appendix D |
+| Distributed computational costs | Reference timing outputs; Appendix D |
 
 All analysis paths in these tables are relative to `src/article_experiments/`. Use the recorded run outputs and manuscript parameters, rather than relying on current script defaults. Plotting scripts generally require completed experiments or aggregated statistics.
 
@@ -443,13 +487,17 @@ For licensing, refer to the repository's license terms, if provided. Citation of
 
 ## Citation and contact
 
-Please cite the accompanying manuscript if using this work. Publication metadata and a persistent paper link can be added when available.
+Please cite the accompanying arXiv preprint if using this work: [arXiv:2612.42373](https://arxiv.org/abs/2612.42373).
 
 ```bibtex
-@unpublished{kazanskiiEnergyNeurons,
+@misc{kazanskii2026energyneurons,
   author = {Kazanskii, Maksim A.},
   title = {Energy Neurons: Learning with Adaptive Internal Energy Landscapes},
-  note = {Manuscript}
+  year = {2026},
+  eprint = {2612.42373},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.LG},
+  url = {https://arxiv.org/abs/2612.42373}
 }
 ```
 
@@ -458,4 +506,4 @@ Email: mkazanskii@gmail.com
 
 ## AI disclosure
 
-This README was generated with the assistance of ChatGPT, based on the author-provided manuscript, source directory inventory, and dependency specification.
+This README was AI-generated by ChatGPT, based on the author-provided manuscript, source directory inventory, and dependency specification.

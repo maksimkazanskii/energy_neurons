@@ -77,33 +77,33 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-	Conventional artificial neurons transform their inputs
-	through fixed activation functions, with learned
-	information primarily encoded in network connections.
+	Conventional artificial neurons primarily encode
+	learned information in network connections.
 	We introduce Energy Neurons, computational units
-	that combine locally adaptive internal energy
-	landscapes with gradient-trained connections.
-	Through Hebbian plasticity and novelty-driven
-	component allocation, individual neurons acquire
-	multiple associative memories, achieving perfect
-	replay-free retrieval of sequentially presented
-	patterns in both synthetic and natural-image
-	representation spaces.
-	We show that increasing Gaussian bandwidth can
-	reduce the number of distinct attractors and
-	retrievable memories without changing the number
-	of allocated components.
+	that acquire and retrieve associative memories
+	through adaptive internal energy landscapes while
+	remaining compatible with backpropagation.
+	Individual neurons achieve perfect replay-free
+	retrieval of sequentially acquired memories under
+	controlled perturbations in both synthetic and
+	natural-image representation spaces.
+	We show that functional memory capacity depends
+	not only on the number of stored components but
+	also on the geometry of the energy landscape.
 	When integrated into feedforward networks,
 	Energy Neurons improve classification accuracy
 	in narrow networks on Two Spirals and maintain
-	comparable performance on Fashion-MNIST, albeit
-	with considerable computational overhead.
-	Under fixed storage budgets, distributed Energy
-	Neurons achieve the highest mean retrieval accuracy
-	among the evaluated associative memory methods
-	on Omniglot and CIFAR-100 with dataset-specific
-	hyperparameters, exhibiting favorable robustness
-	to additive Gaussian noise.
+	comparable performance on Fashion-MNIST.
+	At the reference storage budget of $256$~KiB,
+	distributed Energy Neurons achieve the highest mean
+	instance retrieval accuracy on Omniglot and gallery-free
+	recovery rate on CIFAR-100 among the evaluated methods,
+	with additional advantages in reconstruction and retention
+	on CIFAR-100.
+	Despite increased computational cost, these results
+	demonstrate the potential of combining associative
+	memory within individual neurons with
+	gradient-based network learning.
 \end{abstract}
 
 \section{Introduction}
@@ -116,22 +116,35 @@ learning and memory
 In conventional artificial neural networks,
 learning primarily occurs through changes in
 connection weights, while individual neurons
-typically lack explicit associative memory. Here, we ask whether individual artificial neurons
-can acquire and organize their own memories while
-participating in gradient-trained computation.
+typically lack explicit associative memory.
+Associative memory is instead commonly implemented
+through collective network dynamics or dedicated
+memory structures.
+
+An alternative is to equip individual neurons
+with their own adaptive associative memories.
+This raises several questions: how much information
+can an individual computational unit retain,
+how does its internal memory influence computation,
+and what can be gained by distributing memory
+across such units? Addressing these questions
+requires a neuronal architecture that supports
+local memory acquisition while remaining compatible
+with gradient-based network learning.
 
 We introduce \emph{Energy Neurons}, computational
 units whose internal states evolve within adaptive
-Gaussian energy landscapes. Each neuron acquires
-memories through novelty-driven component allocation
-and Hebbian reinforcement. The resulting landscape
-can contain multiple stable attractors, allowing
-the neuron's response to depend on both its current
-input and past experience. Local plasticity modifies
-the internal landscapes, while backpropagation
-optimizes the connections between neurons.
+Gaussian energy landscapes. Novelty-driven component
+allocation and Hebbian reinforcement allow individual
+neurons to acquire memories through experience.
+The resulting landscapes can contain multiple stable
+attractors, allowing neuronal responses to depend
+on both current inputs and previously acquired
+memories. Local plasticity adapts the internal
+landscapes, while backpropagation optimizes the
+connections between neurons.
 
-We investigate this architecture at three levels:
+We investigate Energy Neurons at three levels:
 
 \begin{itemize}
 	
@@ -139,33 +152,48 @@ We investigate this architecture at three levels:
 	We characterize attractor formation, memory
 	capacity, and robustness within individual
 	neurons, demonstrating perfect replay-free
-	retrieval of 50 sequentially acquired memories
-	in synthetic and natural-image representation
-	spaces.
+	retrieval of sequentially acquired memories
+	under controlled perturbations in synthetic
+	and natural-image representation spaces.
+	We distinguish structural, attractor, and
+	functional memory capacity, showing how
+	attractor merging and insufficient component
+	allocation can limit reliable retrieval.
 	
 	\item \textbf{Integration with backpropagation.}
-	We demonstrate how locally adaptive energy
-	landscapes participate in gradient-trained
-	computation, improving classification accuracy
-	in narrow networks on Two Spirals and revealing
-	task-dependent attractor organization on
-	Fashion-MNIST.
+	We investigate how internal energy landscapes
+	participate in gradient-trained computation.
+	Energy Neurons improve classification accuracy
+	in narrow networks on Two Spirals while
+	maintaining comparable performance on
+	Fashion-MNIST \citep{xiao2017fashion}.
+	We examine how local plasticity reorganizes
+	internal attractors and how relaxation affects
+	classification performance and computational
+	cost.
 	
 	\item \textbf{Distributed continual memory.}
-	We evaluate distributed Energy Neurons under
-	fixed storage budgets, achieving higher mean
-	retrieval accuracy than the evaluated associative
-	memory baselines on both Omniglot and CIFAR-100
-	while examining robustness, retention, and
-	computational cost.
+	We investigate how multiple Energy Neurons
+	acquire and retain associative memories under
+	fixed storage constraints. At the reference
+	storage budget, Energy Neurons achieve the
+	highest mean instance retrieval accuracy on
+	Omniglot \citep{lake2015human} and gallery-free
+	recovery rate on CIFAR-100
+	\citep{krizhevsky2009learning} among the
+	evaluated methods.
+	We further examine reconstruction fidelity,
+	memory retention, robustness, and the effects
+	of memory partitioning and relaxation depth.
 	
 \end{itemize}
 
-Energy Neurons provide a common architectural
-framework for studying memory formation and
-adaptation within individual computational units
-and across networks of such units.
-
+Energy Neurons extend the role of individual
+neurons beyond input transformation by allowing
+them to acquire and retrieve associative memories.
+This architecture provides a way to study learning
+both within individual neurons and through the
+connections between them.
 \section{Related Work}
 \label{sec:related_work}
 
@@ -178,9 +206,11 @@ through nonlinear interaction energies
 \citep{krotov2016dense}, while modern Hopfield
 networks connect continuous associative retrieval
 with attention mechanisms \citep{ramsauer2021hopfield}.
-Energy Neurons place associative energy landscapes
-within individual computational units rather than
-defining a single landscape over the network state.
+Energy Neurons instead associate an internal energy
+landscape with each computational unit, allowing
+individual neurons to acquire and retrieve multiple
+memories without requiring a network-wide
+associative energy function.
 
 \paragraph{Flexible kernel memory.}
 Flexible Kernel Memory (FKM) combines kernel-based
@@ -188,45 +218,53 @@ representations with Hopfield-like dynamics,
 allowing attractors to be added, modified, and
 removed online
 \citep{nowicki2010flexible,nowicki2013modeling}.
-It is closely related to our approach in its
-ability to adapt continuous associative memories.
-However, FKM defines associative dynamics through
-kernel projections involving an inverse Gram matrix,
-whereas Energy Neurons define relaxation dynamics
-directly through parameterized Gaussian energy
-landscapes. Memory adaptation operates directly
-on local Gaussian components. 
+FKM is particularly relevant to our approach because
+of its ability to adapt continuous associative
+memories. Whereas FKM constructs associative
+dynamics through kernel projections involving
+an inverse Gram matrix, Energy Neurons derive
+relaxation dynamics directly from parameterized
+Gaussian energy landscapes. Memory acquisition
+and adaptation operate on individual Gaussian
+components without requiring the inversion of
+a Gram matrix.
 
 \paragraph{Adaptive representations and attractor geometry.}
 Gaussian basis functions have long been used for
 function approximation \citep{broomhead1988},
 while resource-allocating networks and Adaptive
-Resonance Theory introduce adaptive representations
+Resonance Theory adapt their representations
 in response to novel observations
 \citep{platt1991resource,carpenter1987massively}.
-Kernel activation functions provide neuron-specific
+Kernel activation functions introduce neuron-specific
 nonlinearities through trainable kernel expansions
 \citep{scardapane2019kafnets}.
-The autonomous dynamics of Energy Neurons are
-also closely related to Gaussian mixture
+The autonomous relaxation dynamics of Energy
+Neurons are closely related to Gaussian mixture
 mode-finding and mean-shift methods
 \citep{carreira2000mode,carreira2007gaussian}.
-In Energy Neurons, Gaussian components do not
-directly define the activation function but jointly
-shape an energy landscape whose attractors support associative retrieval.
+Rather than directly defining neuronal outputs
+through basis-function expansions, Gaussian
+components in Energy Neurons jointly shape an
+adaptive energy landscape. Its modes serve as
+associative memories, and relaxation within this
+landscape becomes part of neuronal computation.
 
 \paragraph{Local plasticity and neural computation.}
 Fast-weight networks and differentiable plasticity
 combine local associative adaptation with global
 gradient-based learning
 \citep{ba2016fast,miconi2018differentiable}.
-Memory-augmented architectures instead introduce
-separate differentiable memory modules
+Memory-augmented architectures introduce explicit
+memory structures alongside neural computation
 \citep{graves2014neural,graves2016hybrid}.
-Energy Neurons apply local plasticity to the
-internal energy landscape of a computational
-unit, while backpropagation optimizes its
-connections to other units.
+In Energy Neurons, local plasticity acts on the
+components of an internal energy landscape rather
+than directly on connection weights or a separate
+memory module. This allows individual neurons to
+adapt their associative memories independently of
+the gradient-based optimization of network
+connections.
 
 \paragraph{Energy-based and equilibrium computation.}
 Equilibrium Propagation and Prospective
@@ -234,11 +272,12 @@ Configuration connect state relaxation with
 synaptic learning
 \citep{scellier2017equilibrium,song2024inferring}.
 Deep Equilibrium Models formulate neural computation
-through fixed points \citep{bai2019deep}.
-In Energy Neurons, relaxation serves associative
-retrieval, local plasticity modifies the energy
-landscape, and task-dependent optimization uses
-backpropagation through finite relaxation
+through implicit fixed points \citep{bai2019deep}.
+Energy Neurons assign a different role to relaxation:
+it supports associative retrieval within individual
+neurons. Local memory adaptation and task-dependent
+optimization follow separate update rules, with
+backpropagation operating through finite relaxation
 trajectories.
 
 \paragraph{Continual learning and memory retention.}
@@ -250,26 +289,34 @@ adaptation
 Task-free approaches further consider learning
 without explicit task boundaries
 \citep{aljundi2019task,chrysakis2023simulating}.
-Prototype-based methods represent previously
-encountered data through stored prototypes
+Prototype-based classification methods represent
+classes through stored representative vectors
 \citep{mensink2013distance}.
-Rather than directly addressing catastrophic
-forgetting in supervised learning, Energy Neurons
-investigate continual memory acquisition and
-retention through locally adaptive attractors.
+Our focus is continual associative memory rather
+than catastrophic forgetting in supervised learning.
+Energy Neurons acquire memories from sequential
+observations without replay, with retrieval
+governed by the attractor structure of their
+internal landscapes.
 
-A more detailed comparison of Energy Neurons
-with existing architectures is provided in
+Energy Neurons bring together established ideas
+from associative memory, local plasticity, and
+energy-based computation within individual
+neurons that can participate in gradient-trained
+networks. A more detailed comparison with existing
+architectures is provided in
 Appendix~\ref{app:architecture_comparison}.
 \section{Energy Neurons}
 \label{sec:method}
 
-An Energy Neuron maintains an internal energy
-landscape that evolves through experience.
-Its response is determined by relaxation within
-this landscape, which adapts through local plasticity
-while network connections are optimized through
-backpropagation.
+In this section, we briefly present the mathematical
+formulation of Energy Neurons, their local learning
+rules, their integration into gradient-trained
+networks, and their extension to distributed
+associative memory. Detailed mathematical analyses,
+proofs, and implementation details are provided
+in the appendices.
+
 
 \subsection{Internal Energy Landscape}
 
@@ -280,14 +327,15 @@ $z\in\mathbb{R}^d$ and autonomous energy
 	-\sum_{j=1}^{M}w_j\phi_j(z),
 	\label{eq:main_energy}
 \end{equation}
-where
+where $M$ is the number of Gaussian components and
 $\phi_j(z)=\exp(-\|z-c_j\|^2/(2\sigma^2))$.
 Each Gaussian component has a center
 $c_j\in\mathbb{R}^d$ and strength $w_j\geq0$.
 The bandwidth $\sigma>0$ is shared within a neuron,
 and $\kappa\geq0$ controls quadratic confinement.
 
-Given an observation $u$, the conditioned energy is
+Given an observation $u\in\mathbb{R}^d$,
+the conditioned energy is
 \begin{equation}
 	E_w(z\mid u)=E_w(z)
 	+\frac{\gamma}{2}\|z-u\|^2,
@@ -309,13 +357,15 @@ iteration
 	}.
 	\label{eq:main_fixed_point}
 \end{equation}
+For $\kappa=\gamma=0$, this iteration reduces
+to weighted Gaussian mean-shift dynamics
+\citep{carreira2000mode,carreira2007gaussian}.
 Starting from $z^{(0)}=u$, relaxation can be
 performed using $T$ fixed-point iterations or
 numerical minimization of the conditioned energy.
-The specific relaxation procedures are described
-in the corresponding experimental protocols.
 For fixed energy parameters and a positive
-denominator, each iteration satisfies
+denominator, the fixed-point iteration in
+Eq.~\eqref{eq:main_fixed_point} satisfies
 \begin{equation}
 	E_w(z^{(t+1)}\mid u)
 	\leq E_w(z^{(t)}\mid u).
@@ -357,23 +407,27 @@ and~\ref{sec:memory_robustness}.
 
 \subsection{Hebbian Plasticity and Memory Allocation}
 
-Given an observation $u_t$ and its relaxed state
-$z_T(u_t)$, component strengths are updated through
-Hebbian reinforcement
+Given an observation $u_n$ and its relaxed state
+$z_T(u_n)$, we update component strengths using
+a local reinforcement rule inspired by Hebbian
+plasticity
 \citep{hebb1949organization,oja1982simplified}:
 \begin{equation}
 	\begin{aligned}
-		w_j^{(t+1)}
-		={}&(1-\lambda)w_j^{(t)}\\
-		&+\eta\phi_j(u_t)
-		\bigl[(1-\rho)\phi_j(z_T(u_t))
-		+\rho\phi_j(u_t)\bigr],
+		w_j^{(n+1)}
+		={}&(1-\lambda)w_j^{(n)}\\
+		&+\eta\phi_j(u_n)
+		\bigl[(1-\rho)\phi_j(z_T(u_n))
+		+\rho\phi_j(u_n)\bigr],
 	\end{aligned}
 	\label{eq:main_hebbian}
 \end{equation}
 where $\eta>0$ is the plasticity learning rate,
 $\lambda\in[0,1]$ controls decay, and
 $\rho\in[0,1]$ controls Hebbian mixing.
+The mixing coefficient balances reinforcement
+associated with the relaxed state against
+reinforcement driven directly by the observation.
 At $\rho=0$, reinforcement depends on co-activation
 by the input and relaxed state; at $\rho=1$,
 it depends only on the input.
@@ -383,12 +437,12 @@ task-dependent gradients.
 Since the reinforcement signal is bounded by one,
 positive decay $\lambda\in(0,1]$ ensures
 \begin{equation}
-	0\leq w_j^{(t)}
-	\leq
-	\max\left\{w_j^{(0)},
-	\frac{\eta}{\lambda}\right\}.
+	0 \leq w_j^{(n)}
+	\leq \max\left\{w_{\mathrm{init}}, \frac{\eta}{\lambda}\right\},
 	\label{eq:main_weight_bound}
 \end{equation}
+where $w_{\mathrm{init}}$ is the component
+strength at allocation.
 Some experimental configurations additionally
 bound component strengths or scale reinforcement
 by $\sigma^2$.
@@ -397,7 +451,7 @@ Following novelty-driven basis allocation
 \citep{platt1991resource}, a new component is
 introduced when
 \begin{equation}
-	\min_j\|u_t-c_j\|>\delta_{\mathrm{alloc}},
+	\min_j\|u_n-c_j\|>\delta_{\mathrm{alloc}},
 	\qquad M<M_{\max},
 	\label{eq:main_allocation}
 \end{equation}
@@ -405,14 +459,14 @@ where $\delta_{\mathrm{alloc}}$ is the novelty
 threshold and $M_{\max}$ is the component budget.
 The new component is initialized as
 \begin{equation}
-	c_{M+1}=u_t,
+	c_{M+1}=u_n,
 	\qquad
 	w_{M+1}=w_{\mathrm{init}}>0.
 	\label{eq:main_allocation_init}
 \end{equation}
-The first observation initializes an empty
-landscape. Component centers remain fixed
-after allocation.
+For an initially empty landscape, the first
+observation defines the first Gaussian component.
+Component centers remain fixed after allocation.
 
 The basic allocation threshold is
 $\delta_{\mathrm{alloc}}=\nu\sigma$, with
@@ -427,12 +481,22 @@ bandwidths $\sigma(d)$ and noise-aware allocation,
 	\right\},
 \end{equation}
 where $\tau(d)$ is the per-coordinate noise
-standard deviation.
+standard deviation. Under independent,
+zero-mean isotropic additive noise, the term
+$\sqrt{2d}\,\tau(d)$ corresponds to the
+root-mean-square Euclidean distance between
+two independently corrupted observations
+of the same memory.
+This accounts for the characteristic separation
+induced by observational noise when allocating
+new components.
+
 For unit-normalized natural-image representations,
 we additionally consider
 $\delta_{\mathrm{alloc}}=2\epsilon$,
-where $\epsilon$ is the root-mean-square
-perturbation magnitude.
+where $\epsilon$ denotes the perturbation
+magnitude defined in the corresponding
+experimental protocol.
 
 The local surrogate objective and boundedness
 proof are provided in
@@ -444,20 +508,23 @@ and~\ref{sec:natural_representation_memory}.
 \subsection{Integration with Neural Networks}
 
 Each Energy Neuron maintains an independent
-landscape whose dimensionality corresponds to
-the number of its inputs.
-For supervised learning, relaxation uses $T$
-explicit gradient descent steps,
+energy landscape whose dimensionality $d$
+corresponds to the number of its inputs.
+To integrate relaxation into gradient-trained
+networks, we unroll $T$ explicit gradient
+descent steps,
 \begin{equation}
 	z_i^{(t+1)}
 	=z_i^{(t)}
 	-s_i\nabla_z E_i(z_i^{(t)}\mid u),
 \end{equation}
-where $s_i$ is a neuron-specific step size and
-$z_i^{(0)}=u$.
+where $E_i$ denotes the energy function of
+neuron $i$, $s_i>0$ is its landscape-dependent
+relaxation step size, and $z_i^{(0)}=u$.
 
-The relaxed state is combined with the original
-input through residual coupling,
+Inspired by residual connections
+\citep{he2016deep}, we combine the relaxed state
+with the original input,
 \begin{equation}
 	\widetilde{z}_i(u)=
 	(1-\alpha)u+\alpha z_i^{(T)}(u),
@@ -465,53 +532,81 @@ input through residual coupling,
 \end{equation}
 where $\alpha\in[0,1]$ controls the contribution
 of relaxation. The neuron produces a scalar
-projection
+response through a trainable projection,
 \begin{equation}
 	r_i(u)=
 	a_i^\top\widetilde{z}_i(u)+b_i,
 	\label{eq:main_response}
 \end{equation}
-with trainable parameters $a_i$ and $b_i$.
-Layer normalization and nonlinear activation
-are applied to the projected activations.
+where $a_i\in\mathbb{R}^d$ and $b_i\in\mathbb{R}$
+are the projection weights and bias, respectively.
+The scalar responses are collected across neurons,
+followed by layer normalization
+\citep{ba2016layer} and nonlinear activation.
 
 At $\alpha=0$, the response reduces to conventional
-feedforward computation; at $\alpha=1$, it depends
-entirely on the relaxed state.
-The coupling coefficient controls the contribution
-of relaxation to both the forward response and
-gradient propagation and can be varied at
-inference without retraining.
+feedforward computation; at $\alpha=1$, the projection
+operates entirely on the relaxed state.
+The coupling coefficient thus provides a continuous
+interpolation between conventional feedforward
+computation and energy-mediated computation,
+controlling the contribution of relaxation to both
+the forward response and gradient propagation.
+Interestingly, both the coupling coefficient and relaxation depth
+can be varied at inference without retraining.
+
 
 \subsection{Local Plasticity and Global Optimization}
 
-Let $\theta$ denote the gradient-trained parameters
-and
-$\Phi=\{(c_{ij},w_{ij},\sigma_i)_{j=1}^{M_i}\}_{i=1}^{N}$
-the internal memory parameters of $N$ Energy Neurons.
+Energy Neurons support two complementary learning
+mechanisms: gradient-based optimization of network
+parameters and local adaptation of internal
+associative memories.
 
-Training alternates between global optimization
+Let $\theta$ denote the gradient-trained network
+parameters and $\Phi=\{\Phi_i\}_{i=1}^{N}$ the
+internal memory parameters of $N$ Energy Neurons,
+where
+\begin{equation}
+	\Phi_i=
+	\left(
+	\{(c_{ij},w_{ij})\}_{j=1}^{M_i},
+	\sigma_i
+	\right).
+\end{equation}
+
+When local plasticity is enabled, training
+alternates between global optimization
 with fixed $\Phi$ and local memory adaptation
 with fixed $\theta$:
 \begin{align}
 	\theta &\leftarrow
-	\operatorname{Adam}
-	\left(\theta,
-	\nabla_\theta\mathcal{L}(\theta,\Phi)\right),\\
+	\mathcal{G}\left(
+	\theta,\nabla_\theta\mathcal{L}(\theta,\Phi)
+	\right),\\
 	\Phi &\leftarrow
 	\mathcal{H}(\Phi;\theta,\mathcal{D}),
 \end{align}
-where $\mathcal{D}$ contains observations used
-for adaptation and $\mathcal{H}$ implements
+where $\mathcal{L}$ is the task-dependent loss,
+$\mathcal{G}$ denotes a gradient-based optimization
+step, $\mathcal{D}$ contains observations used
+for local adaptation, and $\mathcal{H}$ implements
 Hebbian reinforcement and novelty-driven allocation.
+Local adaptation does not require differentiation
+of the task-dependent loss with respect to the
+internal memory parameters.
 
 Backpropagation operates through finite relaxation
 trajectories and changes the representations
 received by individual neurons, while local
 adaptation modifies their responses and gradients.
-Disabling adaptation after initialization yields
-fixed energy landscapes, separating the effects
-of relaxation from continued plasticity.
+The two learning mechanisms therefore interact
+through neuronal computation while following
+separate update rules.
+
+Disabling local adaptation after initialization
+yields fixed energy landscapes, separating the
+effects of relaxation from continued plasticity.
 
 Network architectures, initialization, relaxation
 step sizes, and adaptation schedules are described
@@ -520,30 +615,30 @@ and~\ref{app:fashion_energy}.
 
 \subsection{Distributed Associative Memory}
 
-We consider a collection of Energy Neurons acquiring
-memories from sequential observations without labels,
-task boundaries, replay, or backpropagation, under
-a fixed persistent storage budget.
+We distribute associative memory across Energy
+Neurons that acquire sequential observations
+without labels, task boundaries, replay, or
+backpropagation under a fixed storage budget.
 
 Each observation $\mathbf{u}\in\mathbb{R}^d$
 is partitioned into $M$ disjoint blocks of
-dimension $p=d/M$.
-Each neuron independently acquires and retrieves
-memories within its block, and reconstructed blocks
-are concatenated. Storage is distributed equally
-among neurons.
+dimension $p=d/M$. Neurons independently acquire
+and retrieve local memories, share the storage
+budget equally, and concatenate their reconstructed
+blocks.
 
 We omit quadratic confinement ($\kappa=0$)
-and scale bandwidth by $\sqrt{p}$, yielding
-component activations
+and scale the bandwidth by $\sqrt{p}$,
+yielding component activations
 \begin{equation}
 	a_j(z)=w_j
 	\exp\left(-\frac{D_j(z)}{2\sigma^2p}\right),
 	\label{eq:main_distributed_activation}
 \end{equation}
-where $D_j^{\mathrm{U}}(z)=\|z-c_j\|^2$.
-For partially observed inputs, we additionally
-consider the mask-aware distance
+where $\sigma$ is the base bandwidth and
+$D_j^{\mathrm{U}}(z)=\|z-c_j\|^2$.
+For partially observed inputs, we consider
+the mask-aware distance
 \begin{equation}
 	D_j^{\mathrm{M}}(z,b)=
 	\frac{
@@ -553,23 +648,24 @@ consider the mask-aware distance
 	},
 \end{equation}
 where $b\in\{0,1\}^{p}$ indicates observed
-coordinates.
+coordinates, with $b=\mathbf{1}$ for fully
+observed inputs.
 
-To control changes in total activation as
-components are allocated and reinforced,
+To control variations in total activation,
 we also consider normalized activations,
 \begin{equation}
 	\widetilde{a}_j(z)=
 	\frac{a_j(z)}{\sum_\ell a_\ell(z)}.
 	\label{eq:main_normalization}
 \end{equation}
-For unmasked autonomous dynamics, normalization
-preserves stationary points and the signs of
-their Hessian eigenvalues while modifying the
-magnitude of relaxation updates.
+Normalization is defined for positive total activation.
+For unmasked autonomous gradient flow, it preserves
+stationary points and their local linear stability.
+The normalized relaxation direction is proportional
+to the weighted Gaussian mean-shift displacement
+\citep{carreira2000mode,carreira2007gaussian}.
 
-The original and modified formulations share
-the relaxation direction
+The relaxation vector field is
 \begin{equation}
 	\begin{aligned}
 		g(z)={}&
@@ -580,12 +676,12 @@ the relaxation direction
 	\label{eq:main_distributed_direction}
 \end{equation}
 where $q$ is the corrupted input block,
+$\gamma\geq0$ controls input conditioning,
 $\odot$ denotes element-wise multiplication,
-and $A_j$ is either raw or normalized activation.
+and $A_j$ denotes raw or normalized activation.
 Mask-aware activations depend only on observed
-coordinates, but attractive forces act on the
-complete state, allowing missing coordinates
-to be reconstructed.
+coordinates, while attractive forces act on
+the complete state.
 
 Starting from $z^{(0)}=q$, retrieval performs
 $T$ clipped updates,
@@ -593,22 +689,19 @@ $T$ clipped updates,
 	z^{(t+1)}=z^{(t)}
 	-h\,\operatorname{clip}(g(z^{(t)}),-5,5),
 \end{equation}
-where $h$ is the step size and clipping is
-element-wise. The final state is returned
-as the reconstructed block.
-
-The mask-aware direction need not be the gradient
-of a scalar energy, and the descent guarantee
-in Eq.~\eqref{eq:main_energy_descent} does not
-generally extend to these clipped dynamics.
+where $h>0$ is the step size and clipping is
+element-wise. Mask-aware dynamics need not
+derive from a scalar energy, and the descent
+guarantee in Eq.~\eqref{eq:main_energy_descent}
+does not generally extend to these updates.
 
 During acquisition, components are allocated
 using $\delta_{\mathrm{alloc}}=\nu\sigma\sqrt{p}$
-until the storage capacity is reached.
-Hebbian reinforcement can continue thereafter.
-Acquisition uses raw activations and full-dimensional
-distances; normalization and mask-aware distances
-are introduced during retrieval.
+until the storage capacity is reached, after
+which Hebbian reinforcement can continue.
+Acquisition uses raw activations and
+full-dimensional distances; normalization and
+mask-aware distances are applied during retrieval.
 
 We evaluate five variants:
 \begin{itemize}
@@ -617,12 +710,16 @@ We evaluate five variants:
 	\item \textbf{EN-N:} normalized activations.
 	\item \textbf{EN-MN:} both modifications.
 	\item \textbf{EN-MN-NoHebb:} EN-MN with
-	fixed component strengths.
+	component strengths fixed after allocation.
 \end{itemize}
+For fully observed representations and identical
+hyperparameters, EN-M and EN are equivalent,
+as are EN-MN and EN-N, yielding three
+functionally distinct variants.
 
-The complete update equations, baseline implementations,
-storage accounting, and evaluation protocol are provided
-in Appendices~\ref{app:distributed_architecture},
+Complete update equations, baseline implementations,
+storage accounting, and evaluation protocols are
+provided in Appendices~\ref{app:distributed_architecture},
 \ref{app:distributed_baselines},
 and~\ref{app:distributed_protocol}.
 \section{Results}
@@ -635,23 +732,25 @@ under fixed storage constraints.
 \subsection{Associative Memory within a Single Neuron}
 
 \paragraph{Sequential acquisition and retention.}
-Single-neuron experiments show that attractor formation
-and retrieval depend strongly on Gaussian bandwidth
-and representation dimensionality
-(Appendix~\ref{sec:associative_capacity}).
-Motivated by these findings, we investigate whether
-dimension-dependent bandwidth and noise-aware
-allocation support sequential memory acquisition.
+We first investigate whether individual Energy Neurons
+can acquire and retain multiple associative memories
+without replay. Since attractor formation depends
+strongly on Gaussian bandwidth and representation
+dimensionality (Appendix~\ref{sec:associative_capacity}),
+we compare fixed and dimension-adaptive configurations.
 We present 50 synthetic memories in ten successive
-groups of five without replay, evaluating retrieval
-from noisy cues after each group.
+groups of five, evaluating retrieval from noisy
+cues after each group.
 With fixed bandwidth and noise-independent allocation,
 the neuron exhausts its 361-component budget at
 $d\geq8$, while retrieval deteriorates with increasing
-dimensionality. The adaptive configuration retrieves
-all 50 memories at $d=32$--$512$ using only 50 components,
-but offers no consistent retrieval advantage at
-$d=4$--$8$ (Table~\ref{tab:en_main_continual}).
+dimensionality. At $d=32$--$512$, the adaptive configuration
+achieves perfect retrieval at the reference
+perturbation level using only 50 components,
+compared with 361 in the fixed configuration.
+At $d=4$--$8$, however, adaptation provides no
+consistent retrieval advantage
+(Table~\ref{tab:en_main_continual}).
 At $d=128$--$512$, the fixed configuration achieves
 100\% survival of previous retrieval states despite
 zero retrieval accuracy.
@@ -667,20 +766,16 @@ substantial differences in robustness
 (Appendix~\ref{sec:continual_learning}).
 \begin{table*}[t]
 	\centering
-	\caption{Sequential acquisition of 50 synthetic
-		memories without replay. Fixed uses constant bandwidth
-		and noise-independent allocation; Adaptive uses
+	\caption{Sequential acquisition of 50 synthetic memories
+		without replay. Fixed uses constant bandwidth and
+		noise-independent allocation; Adaptive uses
 		dimension-dependent bandwidth and noise-aware allocation.
-		Retrieval is evaluated at a relative perturbation
-		of $0.2$, normalized by the median nearest-neighbor
-		memory distance. Survival measures the percentage
-		of previous retrieval states that relax to stable
-		minima within the displacement tolerance between
-		the final two learning stages.
+		Retrieval is evaluated at a relative perturbation of $0.2$.
+		Survival measures the stability of previous retrieval
+		states between the final two learning stages.
 		$\epsilon_{50}$ denotes the relative perturbation
-		at which conditional retrieval of exclusively
-		represented memories falls to 50\%.
-		Mean $\pm$ SD over five seeds.
+		at 50\% conditional retrieval of exclusively represented
+		memories. Mean $\pm$ SD over five seeds.
 		Dashes indicate undefined values.}
 	\label{tab:en_main_continual}
 	\scriptsize
@@ -746,9 +841,37 @@ substantial differences in robustness
 	\end{adjustbox}
 \end{table*}
 
-In natural-image representation space, we sequentially
-present 50 unit-normalized, 2048-dimensional features
-from a frozen ResNet-50 encoder on CIFAR-100.
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.32\textwidth]
+	{figures/sequential_retrieval_a.png}
+	\hfill
+	\includegraphics[width=0.32\textwidth]
+	{figures/bandwidth_capacity_b.png}
+	\hfill
+	\includegraphics[width=0.32\textwidth]
+	{figures/noise_retrieval_c.png}
+	\caption{Associative memory within individual Energy
+		Neurons using natural-image representations.
+		(a) Sequential retrieval with fixed and adaptive
+		landscapes ($\sigma=0.15$, $\epsilon=0.06$).
+		(b) Allocated components, detected attractors
+		and stable retrieval accuracy as percentages
+		of the 50 introduced memories, as functions
+		of Gaussian bandwidth.
+		(c) Stable retrieval accuracy as a function of
+		perturbation magnitude, with a noise-dependent
+		novelty threshold for the adaptive neuron.
+		Curves show means and shaded regions indicate
+		one standard deviation over ten seeds in (a,b)
+		and five seeds in (c).}
+	\label{fig:en_main_single}
+\end{figure*}
+To examine whether these findings extend beyond
+synthetic memories, we sequentially present
+50 unit-normalized, 2048-dimensional CIFAR-100
+representations obtained from a frozen ResNet-50
+encoder.
 Without imposing minimum memory separation, the adaptive
 neuron maintains 100\% retrieval throughout all ten
 learning stages, whereas the fixed-landscape neuron
@@ -794,43 +917,45 @@ from $52.6\pm15.4\%$ to $83.1\pm14.2\%$.
 However, the mean energy-barrier proxy decreases from
 33.76 to 19.24 and conditional noise tolerance
 $\epsilon_{50}$ from 0.692 to 0.488.
-Hebbian mixing can therefore improve overall retrieval
-by preserving more distinct memories even as the
-robustness of exclusively represented memories decreases
+These results reveal a trade-off between overall
+retrieval performance and the robustness of
+exclusively represented memories under Hebbian
+adaptation
 (Appendix~\ref{app:2d_attractor_capacity}).
 
+
+
+
+Together, these experiments demonstrate that
+functional memory capacity within an individual
+Energy Neuron is governed not only by the number
+of allocated components but also by attractor
+geometry, allocation sensitivity, and local
+plasticity.
 \begin{figure*}[t]
 	\centering
 	\includegraphics[width=0.32\textwidth]
-	{figures/sequential_retrieval_a.png}
+	{figures/spirals_steps_a.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/bandwidth_capacity_b.png}
+	{figures/spirals_latency_b.png}
 	\hfill
 	\includegraphics[width=0.32\textwidth]
-	{figures/noise_retrieval_c.png}
-	\caption{Associative memory within individual Energy
-		Neurons using natural-image representations.
-		(a) Sequential retrieval with fixed and adaptive
-		landscapes ($\sigma=0.15$, $\epsilon=0.06$).
-		(b) Allocated components, detected attractors
-		and stable retrieval accuracy as percentages
-		of the 50 introduced memories, as functions
-		of Gaussian bandwidth.
-		(c) Stable retrieval accuracy as a function of
-		perturbation magnitude, with a noise-dependent
-		novelty threshold for the adaptive neuron.
-		Curves show means and shaded regions indicate
-		one standard deviation over ten seeds in (a,b)
-		and five seeds in (c), except for the gray band
-		in (b), which indicates the range of mean MLP
-		inference times across network widths.}
-	\label{fig:en_main_single}
+	{figures/fashion_class_count_c.png}
+	\caption{Integration of local plasticity with backpropagation.
+		(a) Two Spirals test accuracy and
+		(b) inference time per sample as functions of
+		relaxation depth for widths 4, 6, 8, and 10
+		at $\alpha=1$.
+		Dotted lines indicate MLP baselines.
+		(c) Number of detected minima across both
+		Fashion-MNIST energy layers as a function of
+		class count for Hebbian EN ($T=8$, $\alpha=0.25$).
+		Curves and shaded regions show means and
+		standard deviations over ten seeds in (a,b)
+		and five seeds in (c).}
+	\label{fig:en_main_network}
 \end{figure*}
-
-
-
-
 \subsection{Integration of Local Plasticity with Backpropagation}
 
 \paragraph{Classification and relaxation.}
@@ -925,164 +1050,185 @@ while remaining compatible with gradient-based
 learning, but do not establish an improvement
 in classification efficiency.
 
-\begin{figure*}[t]
-	\centering
-	\includegraphics[width=0.32\textwidth]
-	{figures/spirals_steps_a.png}
-	\hfill
-	\includegraphics[width=0.32\textwidth]
-	{figures/spirals_latency_b.png}
-	\hfill
-	\includegraphics[width=0.32\textwidth]
-	{figures/fashion_class_count_c.png}
-	\caption{Integration of local plasticity with backpropagation.
-		(a) Two Spirals test accuracy and
-		(b) inference time per sample as functions of
-		relaxation depth for widths 4, 6, 8, and 10
-		at $\alpha=1$.
-		Dotted lines indicate MLP baselines.
-		(c) Number of detected minima across both
-		Fashion-MNIST energy layers as a function of
-		class count for Hebbian EN ($T=8$, $\alpha=0.25$).
-		Curves and shaded regions show means and
-		standard deviations over ten seeds in (a,b)
-		and five seeds in (c).}
-	\label{fig:en_main_network}
-\end{figure*}
+
 
 \subsection{Distributed Continual Associative Memory}
 
-We acquire memories from unlabeled streams of raw
-Omniglot and CIFAR-100 images without task boundaries.
-Instance retrieval is evaluated by nearest-neighbor
-matching of reconstructed queries against a gallery
-of all previously observed clean images.
-The gallery is used only for evaluation and is
-excluded from the persistent storage budget for
-every model.
+We acquire memories from unlabeled streams of
+Omniglot images and CIFAR-100 representations
+obtained from a frozen ResNet-18 encoder.
+On Omniglot, instance retrieval is evaluated by
+nearest-neighbor matching against a gallery of
+previously observed clean images.
+On CIFAR-100, successful recovery requires a
+reconstruction error not exceeding a fixed
+threshold, without using an external gallery.
 For each memory-based model and dataset, two
-hyperparameters are tuned to maximize retrieval
-accuracy on held-out development streams
-(Appendix~\ref{app:distributed_protocol}).
+hyperparameters are tuned on held-out development
+streams (Appendix~\ref{app:distributed_protocol}).
 
 \begin{table*}[t]
 	\centering
-	\caption{Distributed associative memory after $N=5000$
-		observations at a persistent storage budget of 256~KiB
-		($M=16$ local memory units and $T=8$ EN relaxation steps).
-		Acc. and F. denote instance retrieval accuracy and forgetting
-		(\%); MSE is reconstruction error per coordinate.
-		Transfer uses Omniglot hyperparameters on CIFAR-100,
-		while acquiring all memories from the target stream.
-		Results are mean $\pm$ SD over five seeds, each averaged
-		over 30 corruption conditions.
-		Bold indicates the highest mean retrieval accuracy
-		in each evaluation setting.}
+	\caption{$N=5000$ observations under a storage budget
+		of 256~KiB ($M=16$ memory units and $T=8$
+		for Energy Neurons).
+		Acc. denotes instance retrieval accuracy,
+		Rec. gallery-free recovery rate, MSE mean
+		squared reconstruction error per coordinate,
+		and F. forgetting.
+		Results are mean $\pm$ SD over five seeds,
+		each averaged over 30 corruption conditions.
+		Bold indicates the best mean retrieval or
+		recovery rate and lowest MSE.}
 	\label{tab:en_main_retrieval}
 	\scriptsize
 	\setlength{\tabcolsep}{3pt}
 	\renewcommand{\arraystretch}{1.05}
-	\begin{tabular}{@{}lccccccc@{}}
+	\begin{tabular}{@{}lcccccc@{}}
 		\toprule
-		& \multicolumn{3}{c}{Omniglot (tuned)}
-		& \multicolumn{3}{c}{CIFAR-100 (tuned)}
-		& CIFAR-100 (transfer) \\
+		& \multicolumn{3}{c}{Omniglot}
+		& \multicolumn{3}{c}{CIFAR-100 embeddings} \\
 		\cmidrule(lr){2-4}
 		\cmidrule(lr){5-7}
-		Model & Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$
+		Model
 		& Acc. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$
-		& Acc. $\uparrow$ \\
+		& Rec. $\uparrow$ & MSE $\downarrow$ & F. $\downarrow$ \\
 		\midrule
-		Identity & $35.50\pm0.20$ & $1.66\pm0.00$ & $16.53\pm0.77$ & $38.83\pm1.01$ & $1.66\pm0.00$ & $16.06\pm0.22$ & $\mathbf{38.83\pm1.01}$ \\
-		kNN & $5.86\pm0.51$ & $0.53\pm0.00$ & $56.08\pm1.56$ & $1.04\pm0.24$ & $0.16\pm0.00$ & $33.35\pm0.76$ & $0.09\pm0.09$ \\
-		RBF & $30.37\pm0.22$ & $0.57\pm0.00$ & $8.72\pm0.54$ & $10.02\pm0.94$ & $0.14\pm0.00$ & $7.65\pm1.05$ & $8.27\pm0.81$ \\
-		Local RBF & $32.38\pm0.50$ & $0.69\pm0.01$ & $12.90\pm0.57$ & $17.46\pm0.74$ & $0.25\pm0.01$ & $12.21\pm1.27$ & $1.27\pm0.30$ \\
-		Hopfield & $27.69\pm0.71$ & $0.73\pm0.00$ & $14.96\pm1.41$ & $14.01\pm0.42$ & $0.42\pm0.00$ & $16.36\pm0.93$ & $11.71\pm0.37$ \\
-		Local Hopfield & $26.96\pm0.80$ & $0.81\pm0.01$ & $14.30\pm1.61$ & $9.63\pm0.55$ & $0.43\pm0.00$ & $7.43\pm0.58$ & $9.63\pm0.55$ \\
-		FKM & $36.37\pm0.23$ & $0.93\pm0.00$ & $15.19\pm0.65$ & $38.83\pm1.01$ & $1.01\pm0.00$ & $16.06\pm0.22$ & $37.10\pm0.82$ \\
-		AE & $28.85\pm0.47$ & $0.73\pm0.01$ & $7.93\pm0.69$ & $2.30\pm0.45$ & $0.50\pm0.00$ & $1.83\pm0.11$ & $0.94\pm0.20$ \\
-		AE-Replay & $25.86\pm0.88$ & $0.73\pm0.00$ & $15.44\pm1.00$ & $0.44\pm0.27$ & $0.44\pm0.01$ & $1.45\pm0.15$ & $0.32\pm0.28$ \\
+		Identity
+		& $35.50\pm0.20$ & $1.662\pm0.004$ & $16.53\pm0.77$
+		& $33.73\pm0.54$ & $0.214\pm0.004$ & $0.00\pm0.00$ \\
+		Running Mean
+		& -- & -- & --
+		& $0.00\pm0.00$ & $0.535\pm0.002$ & $0.00\pm0.00$ \\
+		kNN
+		& $5.86\pm0.51$ & $\mathbf{0.528\pm0.003}$ & $56.08\pm1.56$
+		& $3.18\pm1.11$ & $0.667\pm0.011$ & $59.81\pm0.89$ \\
+		RBF
+		& $30.37\pm0.22$ & $0.574\pm0.005$ & $8.72\pm0.54$
+		& $19.23\pm0.84$ & $0.349\pm0.003$ & $10.41\pm1.64$ \\
+		Local RBF
+		& $32.38\pm0.50$ & $0.692\pm0.007$ & $12.90\pm0.57$
+		& $11.23\pm0.37$ & $0.300\pm0.001$ & $13.38\pm0.47$ \\
+		Hopfield
+		& $27.69\pm0.71$ & $0.732\pm0.003$ & $14.96\pm1.41$
+		& $17.64\pm0.51$ & $0.192\pm0.002$ & $38.52\pm0.97$ \\
+		Local Hopfield
+		& $26.96\pm0.80$ & $0.812\pm0.007$ & $14.30\pm1.61$
+		& $8.66\pm0.49$ & $0.205\pm0.002$ & $4.39\pm0.29$ \\
+		FKM
+		& $36.37\pm0.23$ & $0.928\pm0.002$ & $15.19\pm0.66$
+		& $27.45\pm0.44$ & $0.194\pm0.003$ & $15.43\pm0.76$ \\
+		AE
+		& $28.86\pm0.47$ & $0.727\pm0.007$ & $7.93\pm0.70$
+		& $0.00\pm0.00$ & $0.448\pm0.012$ & $0.00\pm0.00$ \\
+		AE-Replay
+		& $25.86\pm0.88$ & $0.735\pm0.004$ & $15.44\pm1.01$
+		& $0.00\pm0.00$ & $0.474\pm0.004$ & $0.00\pm0.00$ \\
 		\midrule
-		EN & $35.49\pm0.20$ & $1.66\pm0.01$ & $17.09\pm0.81$ & $38.82\pm0.99$ & $1.66\pm0.00$ & $16.04\pm0.21$ & $37.98\pm1.16$ \\
-		EN-M & $35.74\pm0.14$ & $1.57\pm0.00$ & $13.63\pm0.86$ & $35.98\pm0.86$ & $1.57\pm0.00$ & $12.34\pm0.34$ & $31.02\pm1.44$ \\
-		EN-N & $36.50\pm0.19$ & $1.46\pm0.00$ & $16.15\pm0.81$ & $38.44\pm0.93$ & $1.56\pm0.00$ & $15.77\pm0.34$ & $38.44\pm0.94$ \\
-		EN-MN & $40.18\pm0.32$ & $1.07\pm0.00$ & $14.11\pm0.70$ & $39.13\pm0.98$ & $1.55\pm0.00$ & $15.64\pm0.39$ & $36.80\pm1.06$ \\
-		EN-MN-NoHebb & $\mathbf{40.38\pm0.32}$ & $1.07\pm0.00$ & $13.72\pm0.73$ & $\mathbf{39.26\pm0.88}$ & $1.29\pm0.00$ & $14.71\pm0.56$ & $36.37\pm1.07$ \\
+		EN
+		& $35.50\pm0.20$ & $1.662\pm0.007$ & $17.10\pm0.81$
+		& $36.01\pm0.69$ & $0.207\pm0.004$ & $0.02\pm0.03$ \\
+		EN-M
+		& $35.74\pm0.14$ & $1.572\pm0.003$ & $13.63\pm0.87$
+		& $36.01\pm0.69$ & $0.207\pm0.004$ & $0.02\pm0.03$ \\
+		EN-N
+		& $36.50\pm0.19$ & $1.460\pm0.003$ & $16.15\pm0.81$
+		& $37.10\pm0.68$ & $0.183\pm0.003$ & $0.47\pm0.08$ \\
+		EN-MN
+		& $40.18\pm0.32$ & $1.071\pm0.003$ & $14.11\pm0.70$
+		& $37.10\pm0.68$ & $0.183\pm0.003$ & $0.47\pm0.08$ \\
+		EN-MN-NoHebb
+		& $\mathbf{40.38\pm0.32}$ & $1.068\pm0.003$ & $13.72\pm0.73$
+		& $\mathbf{37.16\pm0.66}$ & $\mathbf{0.183\pm0.003}$ & $0.36\pm0.09$ \\
 		\bottomrule
 	\end{tabular}
 \end{table*}
 
-
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.32\textwidth]
+	{figures/figure3_a.png}
+	\hfill
+	\includegraphics[width=0.32\textwidth]
+	{figures/figure3_b.png}
+	\hfill
+	\includegraphics[width=0.32\textwidth]
+	{figures/figure3_c.png}
+	\caption{
+		Distributed associative memory under storage
+		constraints.
+		(a) Instance retrieval accuracy on Omniglot
+		under additive Gaussian noise.
+		(b) Gallery-free recovery rate on CIFAR-100
+		embeddings under additive Gaussian noise
+		applied to the input images.
+		(c) Evaluation time per query as a function
+		of relaxation depth on Omniglot.
+		All experiments use $N=5000$ observations
+		and $B=256$~KiB.
+		Curves represent means across five seeds,
+		with shaded regions indicating one standard
+		deviation.
+	}
+	\label{fig:en_main_distributed}
+\end{figure*}
 \paragraph{Retrieval and reconstruction.}
-At 5,000 observations and 256~KiB, EN-MN and
-EN-MN-NoHebb achieve the highest mean retrieval
-accuracy on both datasets
+At 5,000 observations and 256~KiB, normalized
+Energy Neurons achieve the highest mean retrieval
+and recovery rates among the evaluated methods
 (Table~\ref{tab:en_main_retrieval}).
-On Omniglot, their gains over FKM are 3.81 and
-4.01~pp, respectively; on CIFAR-100 the gains
-are only 0.30 and 0.43~pp.
-RBF-based memories and FKM attain substantially
-lower reconstruction errors, showing that better
-pixel-level reconstruction does not necessarily
-improve instance retrieval.
+On Omniglot, EN-MN-NoHebb outperforms FKM by
+4.01 percentage points (pp), although several
+baselines achieve lower reconstruction errors.
+On CIFAR-100, EN-MN-NoHebb improves recovery
+over Identity by 3.43~pp and over FKM by 9.71~pp.
+Normalized Energy Neurons also achieve the lowest
+mean reconstruction errors on CIFAR-100.
+Their advantages vary across corruption conditions
+(Fig.~\ref{fig:en_main_distributed}a,b;
+Appendix~\ref{app:distributed_robustness}).
 
-\paragraph{Robustness and capacity.}
-Normalized Energy Neurons outperform most memory-based
-baselines under additive Gaussian noise, particularly
-on CIFAR-100
-(Fig.~\ref{fig:en_main_distributed}a,b), with less
-consistent advantages under combined noise and masking.
-FKM performs better under severe masking on Omniglot
-(Appendix~\ref{app:distributed_robustness}).
-At fixed 256~KiB, retrieval decreases as the stream
-grows from 1,000 to 10,000 observations, while
-EN-MN and EN-MN-NoHebb remain competitive.
+\paragraph{Memory capacity and retention.}
+As the number of acquired observations increases
+from 1,000 to 10,000, normalized Energy Neurons
+remain competitive on both datasets.
+While Omniglot retrieval decreases with memory
+load, CIFAR-100 recovery remains relatively stable,
+with lower forgetting than most memory-based
+baselines.
 Increasing storage from 64 to 512~KiB produces
-relatively little change in EN retrieval. On Omniglot,
-both variants exceed Identity even at 64~KiB;
-on CIFAR-100, the gap remains small.
-Forgetting generally increases with memory load
-without a consistent advantage for Energy Neurons.
-The forgetting metric also reflects increasing
-gallery size and must therefore be interpreted
-alongside retrieval accuracy
-(Appendices~\ref{app:distributed_protocol}
-and~\ref{app:distributed_efficiency}).
-
-\paragraph{Hyperparameter transfer.}
-Applying Omniglot hyperparameters on CIFAR-100
-reduces retrieval by 2.33~pp for EN-MN, 2.89~pp
-for EN-MN-NoHebb, 1.73~pp for FKM, and 16.19~pp for
-Local RBF. EN-N remains nearly unchanged, while
-Identity achieves the highest mean retrieval under
-transfer (Table~\ref{tab:en_main_retrieval}).
+relatively small changes in EN performance.
+On CIFAR-100, EN-MN-NoHebb achieves 35.32\%
+recovery at 64~KiB, exceeding FKM at 512~KiB
+(31.65\%).
+However, RBF achieves the highest recovery rate
+at 512~KiB (41.43\%), suggesting that Energy
+Neurons are particularly competitive under tight
+storage constraints
+(Appendix~\ref{app:distributed_efficiency}).
 
 \paragraph{Mechanisms and computational cost.}
-Compared with EN, combining mask-aware distances and
-normalization (EN-MN) improves retrieval by 4.69~pp
-on Omniglot and 0.31~pp on CIFAR-100.
-Neither modification alone improves retrieval
-consistently across datasets.
-Removing Hebbian reinforcement reduces acquisition
-time by factors of approximately 8.9 and 8.4,
-respectively, while maintaining comparable retrieval.
-Since variants are independently tuned, these
-differences cannot be attributed exclusively to
-individual mechanisms.
-Compared with our FKM implementation, EN-MN has
-substantially higher acquisition and evaluation costs
-(Table~\ref{tab:en_main_efficiency}).
-The asymptotic computational complexity of the
-evaluated methods is analyzed in
-Appendix~\ref{app:distributed_complexity}.
+Combining mask-aware distances and activation
+normalization improves retrieval over EN by
+4.69~pp on Omniglot, while normalization improves
+recovery by 1.10~pp on CIFAR-100.
+Disabling Hebbian reinforcement reduces acquisition
+time by factors of approximately 8.9 and 7.5,
+respectively, while maintaining comparable performance.
+These comparisons are descriptive because the
+variants are independently tuned.
+
+
 \begin{table}[t]
 	\centering
-	\caption{Computational costs of selected memory
-		models at the reference configuration
-		($N=5000$, $B=256$~KiB). Update time is per observation;
-		evaluation time is per query and includes gallery
-		matching and metric computation. Mean $\pm$ SD
-		over five seeds, in milliseconds.}
+	\caption{Computational costs at $N=5000$ and
+		$B=256$~KiB.
+		Update and evaluation times are reported
+		per observation and per query, respectively.
+		Evaluation includes gallery matching only
+		for Omniglot.
+		CIFAR-100 timings exclude feature extraction.
+		Mean $\pm$ SD over five seeds, in milliseconds.}
 	\label{tab:en_main_efficiency}
 	\scriptsize
 	\setlength{\tabcolsep}{2pt}
@@ -1091,150 +1237,144 @@ Appendix~\ref{app:distributed_complexity}.
 			\toprule
 			& \multicolumn{2}{c}{Omniglot}
 			& \multicolumn{2}{c}{CIFAR-100} \\
-			\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+			\cmidrule(lr){2-3}
+			\cmidrule(lr){4-5}
 			Model & Update & Eval. & Update & Eval. \\
 			\midrule
-			Identity & $0.001\pm0.000$ & $0.054\pm0.009$ & $0.001\pm0.000$ & $0.138\pm0.013$ \\
-			Local RBF & $0.339\pm0.017$ & $0.104\pm0.011$ & $0.344\pm0.025$ & $0.146\pm0.018$ \\
-			FKM & $0.007\pm0.002$ & $0.081\pm0.013$ & $0.006\pm0.001$ & $0.129\pm0.003$ \\
+			Identity
+			& $0.001\pm0.000$ & $0.054\pm0.009$
+			& $0.000\pm0.000$ & $0.001\pm0.001$ \\
+			Local RBF
+			& $0.339\pm0.017$ & $0.104\pm0.011$
+			& $0.288\pm0.004$ & $0.020\pm0.002$ \\
+			FKM
+			& $0.007\pm0.002$ & $0.081\pm0.013$
+			& $0.012\pm0.001$ & $0.052\pm0.003$ \\
 			\midrule
-			EN & $2.438\pm0.146$ & $0.382\pm0.022$ & $2.036\pm0.194$ & $0.288\pm0.038$ \\
-			EN-MN & $2.646\pm0.161$ & $0.612\pm0.099$ & $2.211\pm0.171$ & $0.348\pm0.016$ \\
-			EN-MN-NoHebb & $0.298\pm0.042$ & $0.499\pm0.017$ & $0.262\pm0.009$ & $0.326\pm0.040$ \\
+			EN
+			& $2.438\pm0.146$ & $0.382\pm0.022$
+			& $1.474\pm0.030$ & $0.134\pm0.011$ \\
+			EN-MN
+			& $2.646\pm0.161$ & $0.612\pm0.099$
+			& $1.496\pm0.047$ & $0.172\pm0.011$ \\
+			EN-MN-NoHebb
+			& $0.298\pm0.042$ & $0.499\pm0.017$
+			& $0.199\pm0.014$ & $0.165\pm0.008$ \\
 			\bottomrule
 		\end{tabular}
 	\end{adjustbox}
 \end{table}
 
-EN-MN and EN-MN-NoHebb achieve their highest mean
-retrieval with 16 memory units on Omniglot and four
-on CIFAR-100. Increasing relaxation depth improves
-retrieval up to $T=8$ on Omniglot but provides little
-benefit on CIFAR-100. Longer trajectories reduce retrieval accuracy for
-both variants
-(Appendix~\ref{app:distributed_mechanisms})
-while increasing evaluation time
-(Fig.~\ref{fig:en_main_distributed}c).
+Among the evaluated configurations, EN-MN and
+EN-MN-NoHebb achieve their highest mean performance
+with 16 memory units and eight relaxation steps
+on both datasets.
+Longer relaxation trajectories reduce retrieval
+and recovery while increasing evaluation time.
+EN-MN requires approximately $7.6$ and $3.3$
+times the evaluation time of FKM on Omniglot
+and CIFAR-100, respectively
+(Table~\ref{tab:en_main_efficiency};
+Appendix~\ref{app:distributed_mechanisms}).
+The asymptotic computational complexity of
+Energy Neurons is analyzed in
+Appendix~\ref{app:distributed_complexity}.
+
+Together, these results demonstrate that distributed
+Energy Neurons support continual associative memory
+under tight storage constraints, although their
+computational cost remains higher than that of
+several conventional methods.
 
 
-\begin{figure*}[t]
-	\centering
-	\includegraphics[width=0.32\textwidth]
-	{figures/omniglot_noise.png}
-	\hfill
-	\includegraphics[width=0.32\textwidth]
-	{figures/cifar100_noise_b.png}
-	\hfill
-	\includegraphics[width=0.32\textwidth]
-	{figures/mechanism_c_omniglot_steps_evaluation_ms_aligned.png}
-	\caption{Distributed associative memory under storage
-		constraints.
-		(a,b) Instance retrieval accuracy versus additive
-		Gaussian noise on Omniglot and CIFAR-100,
-		respectively.
-		(c) Evaluation time as a function of relaxation
-		depth on Omniglot.
-		All experiments use $N=5000$ observations and
-		$B=256$~KiB.
-		Curves show means and standard deviations over
-		five seeds.}
-	\label{fig:en_main_distributed}
-\end{figure*}
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-The experiments highlight the distinction between
-structural memory capacity and reliable associative
-retrieval. Although allocating additional Gaussian
-components increases representational capacity,
-their superposition does not necessarily produce
-distinct attractors
-\citep{carreira2000mode,carreira2007gaussian}.
-Hebbian mixing can improve memory separation while
-reducing estimated energy-barrier proxies, revealing
-a trade-off between the number of accessible memories
-and their robustness to perturbations.
-Adapting the landscape geometry to the distribution
-of observations may therefore help balance memory
-capacity and robustness.
+The experiments show that storing more memories
+does not necessarily make them easier to retrieve. Allocating additional Gaussian components does
+not necessarily produce distinct attractors,
+consistent with established results on the
+modality of Gaussian mixtures
+\citep{carreiraperpinan2003number,carreira2007gaussian}.
+Functional memory capacity depends on both landscape
+geometry and the allocation strategy.
+Furthermore, Hebbian mixing can improve overall
+retrieval while reducing the robustness of exclusively
+represented memories, revealing a trade-off between
+memory accessibility and robustness.
 
 The classification experiments demonstrate that
-local plasticity can coexist with gradient-based
-learning. Iterative relaxation improves performance
-in narrow networks, whereas Hebbian adaptation
-substantially reorganizes internal attractors with
-relatively small changes in classification accuracy.
-The functional role of these attractors remains
-an open question, particularly how they relate
-to learned representations and task-dependent
-computation.
+internal associative memory and local plasticity
+are compatible with gradient-based learning.
+Iterative relaxation improves classification accuracy
+in narrow networks on Two Spirals but provides no
+substantial advantage on Fashion-MNIST despite
+considerably higher computational cost.
+These results do not establish an improvement in
+classification efficiency.
+Moreover, the experiments are restricted to relatively
+small fully connected networks, leaving the benefits
+of internal associative memory in larger architectures
+unestablished.
 
-Distributed Energy Neurons achieve competitive
-associative retrieval under fixed storage constraints,
-although their advantages depend on the dataset
-and corruption type. Our primary objective is
-instance retrieval rather than reconstruction,
-and hyperparameters are selected accordingly.
-The results show that lower reconstruction error
-does not necessarily lead to better retrieval.
-Relaxation may suppress both noise and information
-necessary to distinguish individual observations.
-The Identity baseline remains particularly strong
-on CIFAR-100, suggesting that corrupted inputs
-retain substantial instance-specific information.
-While Energy Neurons improve retrieval on Omniglot,
-their aggregate advantage over Identity on
-CIFAR-100 is marginal.
-Moreover, disabling Hebbian reinforcement
-substantially reduces acquisition time with
-little effect on retrieval in the reference
-configuration. Understanding when continued
-plasticity provides a meaningful benefit remains
-an important direction for future investigation.
+The benefits of continued Hebbian adaptation are
+task-dependent. Although local plasticity substantially
+reorganizes internal energy landscapes, its effects
+on classification and associative retrieval are not
+consistently positive.
+Disabling Hebbian reinforcement considerably reduces
+acquisition time while maintaining comparable retrieval
+in the reference distributed-memory configuration.
+Understanding when local plasticity contributes to
+learning, rather than merely increasing computational
+cost, remains an open question.
 
-Energy Neurons introduce additional computational
-and storage costs. Sparse component selection,
-adaptive relaxation depth, and memory consolidation
-may improve their efficiency. The classification
-experiments are limited to relatively small
-fully connected networks, while the numerical
-identification of attractors is not necessarily
-exhaustive in high-dimensional landscapes.
-Furthermore, the continual associative memory
-experiments use fixed input representations.
-In networks that continually learn new tasks,
-representation drift may render previously
-acquired memories inaccessible even when their
-internal attractors remain stable
+Distributed Energy Neurons achieve the highest mean
+retrieval performance among the evaluated methods
+at the reference storage budget.
+However, their advantages depend on the dataset,
+corruption type, and available storage.
+The current architecture partitions representations
+into independent blocks, limiting its ability to
+explicitly capture dependencies across blocks.
+Our numerical procedure may not detect all
+stable attractors in high-dimensional landscapes.
+
+The continual associative memory experiments use
+fixed input representations. In networks that
+continually learn new tasks, representation drift
+may render previously acquired memories inaccessible
+even when their internal attractors remain stable
 \citep{yu2020semantic}.
-Understanding how local memory formation interacts
-with evolving representations is therefore
-a natural next step.
 
+Promising directions for future work include improving
+computational efficiency, exploring the benefits of
+local plasticity, and investigating how internal
+associative memories interact with evolving
+representations during continual learning.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
 We introduced Energy Neurons, artificial neurons
-that acquire and organize associative memories
+that can acquire and retrieve associative memories
 within their own energy landscapes.
-We studied their behavior at three levels:
-as individual memory units, as components of
-networks trained by backpropagation, and as
-distributed associative memory systems. Our experiments demonstrate that individual
-neurons can acquire and retrieve multiple memories
-without replay. We showed how Gaussian bandwidth,
-component allocation, and Hebbian plasticity shape
-the formation, separation, and accessibility of
-attractors. We also demonstrated that local
-plasticity can reorganize internal energy landscapes
-alongside gradient-based learning and that
-distributed Energy Neurons support competitive
-associative retrieval under fixed storage constraints.
-These findings establish a computational framework
-in which memory is encoded not only in the
-connections between neurons but also in the
-internal organization of individual neurons.
+Our experiments show that individual neurons can
+learn multiple memories without replay and that
+reliable retrieval depends on the geometry of
+the landscape, memory allocation, and local plasticity.
+We also showed that Energy Neurons can be integrated
+into networks trained by backpropagation while
+retaining their ability to learn locally.
+When memory is distributed across multiple neurons,
+Energy Neurons achieve the highest mean retrieval
+and recovery rates among the evaluated methods on
+Omniglot and CIFAR-100, respectively, at the
+reference storage budget.
+Together, these results suggest that learning
+and memory in artificial neural networks can take
+place not only through connections between neurons
+but also within individual neurons themselves.
 
 \clearpage
 \onecolumn
@@ -1457,7 +1597,7 @@ internal organization of individual neurons.
 		&
 		Structured external memory
 		&
-		Yesl & No & No & Yes
+		Yes & No & No & Yes
 		&
 		Dynamic memory-slot allocation and temporal
 		linkage within a fixed external memory matrix.
@@ -1598,8 +1738,9 @@ learnable basis strength. The number of components $M$ may be fixed
 or dynamically increased through novelty-driven
 memory allocation, starting from an initial
 number $M_0$ and subject to a prescribed
-capacity limit $M_{\max}$. For fixed, finite energy parameters, the quadratic
-confinement term ensures coercivity, since
+capacity limit $M_{\max}$. For fixed, finite energy parameters and $\kappa>0$,
+the quadratic confinement term ensures coercivity,
+since
 \begin{equation}
 	E_w(z)\geq
 	\frac{\kappa}{2}\|z\|^2-\sum_{j=1}^{M}w_j
@@ -2201,7 +2342,8 @@ in a two-dimensional Energy Neuron.
 	At low memory loads, distinct attractors form
 	across all tested values of $\rho$.
 	At higher memory loads, larger values of $\rho$
-	increase the number of detected minima, reaching
+	generally yield more detected minima in this
+	realization,, reaching
 	36 for $G=40$ at $\rho=1$. Results are shown
 	for a single random seed.}
 	\label{fig:app_2d_capacity}
@@ -2971,14 +3113,16 @@ the target memories.
 \subsection{Continual Learning and Resistance to Catastrophic Forgetting}
 \label{sec:continual_learning}
 
-We investigate whether a single Gaussian-energy neuron
-can acquire new associative memories through sequential
-Hebbian learning without replay while retaining
-previously acquired memories
+Sequential learning can interfere with previously
+acquired information
 \citep{mccloskey1989,parisi2019}.
-The central challenge is preserving existing attractors
-as new memories modify the shared energy landscape
-\citep{hopfield1982}.
+We investigate whether a single Energy Neuron
+can acquire new associative memories through
+Hebbian learning without replay while retaining
+previously acquired memories.
+The central challenge is preserving existing
+attractors as new memories modify the shared
+energy landscape.
 \paragraph{Experimental setup.}
 Each neuron starts without Gaussian components
 ($M_0=0$), with a maximum basis budget of
@@ -2987,9 +3131,9 @@ $\kappa=0.12$, $\gamma=1.2$, $\lambda=0$,
 $\nu=1.5$, and $w_{\mathrm{init}}=0.05$.
 
 State relaxation is implemented using L-BFGS-B
-with analytical energy gradients, coordinate bounds
-of $[-2.3,2.3]$, and a maximum of 65 iterations
-per relaxation phase.
+\citep{byrd1995limited} with analytical energy
+gradients, coordinate bounds of $[-2.3,2.3]$,
+and a maximum of 65 iterations per relaxation phase.
 Retrieval consists of conditioned relaxation
 followed by autonomous relaxation.
 
@@ -4200,7 +4344,7 @@ identical model and optimizer states until the first
 Hebbian adaptation phase, providing a paired comparison
 of subsequent training with and without local plasticity.
 
-All models are trained for 500 epochs using Adam
+All models are trained for 500 epochs using Adam \citep{kingma2015adam}
 with a learning rate of $10^{-3}$ and a batch size
 of 64.
 Unless otherwise specified, we use $T=8$ relaxation
@@ -7161,71 +7305,8 @@ as percentages.
 		\bottomrule
 	\end{tabular}
 \end{table*}
-\subsection{Associative Retrieval and Robustness}
-\label{app:distributed_robustness}
 
-Normalized Energy Neurons achieve the highest mean
-retrieval or recovery rates among the evaluated
-models in both experimental settings under the
-reference storage budget
-(Table~\ref{tab:reference_memory}).
-
-On Omniglot, EN-MN and EN-MN-NoHebb outperform
-FKM by $3.81$ and $4.01$ percentage points (pp),
-respectively. However, several conventional
-associative memories achieve lower reconstruction
-errors, indicating that better pixel-wise
-reconstruction does not necessarily lead to
-better instance retrieval.
-
-On CIFAR-100, normalized Energy Neurons achieve
-mean gallery-free recovery rates of approximately
-$37.1\%$, compared with $33.73\%$ for Identity
-and $27.45\%$ for FKM. EN-MN-NoHebb achieves
-the highest mean recovery rate of $37.16\%$,
-outperforming FKM by $9.71$~pp.
-
-Unlike in the raw-image experiment, normalized
-Energy Neurons also achieve the lowest mean
-reconstruction errors among the evaluated models.
-EN-MN-NoHebb reduces reconstruction MSE by
-approximately $14.2\%$ relative to Identity
-and $5.7\%$ relative to FKM.
-
-The two evaluation protocols provide different
-perspectives on associative memory performance.
-In gallery-based retrieval, the reconstructed
-observation is matched against the complete
-collection of previously encountered observations.
-Under isotropic additive Gaussian noise,
-Identity followed by Euclidean gallery matching
-implements maximum-likelihood instance retrieval.
-
-In the gallery-free setting, the memory system
-must reconstruct the target representation
-without access to the collection of clean
-observations. Identity therefore measures the
-information preserved by the corrupted input
-rather than the performance of an associative
-memory. Improvements over Identity indicate
-that the reconstruction procedure can recover
-information beyond that retained in the
-corrupted representation.
-
-The similar performance of EN-MN and
-EN-MN-NoHebb indicates that Hebbian plasticity
-does not consistently improve distributed
-associative retrieval under the considered
-experimental conditions.
-
-Overall, distributed Energy Neurons support
-continual associative memory in both raw pixel
-and pretrained representation spaces under
-fixed storage constraints. Their advantages
-in the embedding experiment extend beyond
-successful recovery to reconstruction fidelity,
-without requiring an external retrieval gallery.
-\begin{figure*}[!p]
+\begin{figure*}[!t]
 	\centering
 	
 	\includegraphics[width=\textwidth]{
@@ -7255,8 +7336,209 @@ without requiring an external retrieval gallery.
 		deviation.
 	}
 	\label{fig:reference_robustness}
-	
-	\vspace{1.5em}
+\end{figure*}
+
+\subsection{Associative Retrieval and Robustness}
+\label{app:distributed_robustness}
+
+Normalized Energy Neurons achieve the highest mean
+retrieval accuracy on Omniglot and recovery rate
+on CIFAR-100 among the evaluated methods at the
+reference storage budget
+(Table~\ref{tab:reference_memory}).
+
+On Omniglot, EN-MN and EN-MN-NoHebb outperform
+FKM by $3.81$ and $4.01$ percentage points (pp),
+respectively. Several conventional associative
+memories nevertheless achieve lower reconstruction
+errors. This reflects a common distinction between
+reconstruction fidelity and retrieval performance:
+lower pixel-wise errors do not necessarily imply
+more accurate instance retrieval.
+
+On CIFAR-100, EN-MN and EN-MN-NoHebb achieve
+gallery-free recovery rates of $37.10\%$ and
+$37.16\%$, respectively, compared with $33.73\%$
+for Identity and $27.45\%$ for FKM.
+EN-MN-NoHebb improves recovery over Identity
+by $3.43$~pp and over FKM by $9.71$~pp.
+Normalized Energy Neurons also achieve the
+lowest mean reconstruction errors among the
+evaluated models.
+
+The robustness experiments reveal different
+performance profiles across corruption types
+(Fig.~\ref{fig:reference_robustness}).
+On Omniglot, normalized Energy Neurons remain
+competitive across Gaussian noise levels and
+benefit from mask-aware reconstruction.
+Their advantage is not uniform across all
+corruption conditions, with conventional
+associative memories remaining competitive
+under severe corruption. Identity is a particularly strong control on Omniglot,
+where gallery matching can identify corrupted inputs
+without associative reconstruction.
+On CIFAR-100, improvements over Identity demonstrate
+recovery beyond that achieved by the corrupted
+representation alone.
+
+On CIFAR-100, normalized Energy Neurons maintain
+competitive recovery under additive Gaussian
+noise and improve upon Identity across several
+masking and combined corruption conditions.
+These improvements are obtained without access
+to the original pixel mask or an external
+gallery of clean representations.
+
+The Identity baseline plays different roles
+in the two evaluation protocols.
+In gallery-based retrieval, the corrupted
+observation is matched against previously
+encountered clean observations.
+Under unmasked isotropic additive Gaussian noise,
+Euclidean gallery matching of the corrupted input
+implements maximum-likelihood instance retrieval.
+
+In gallery-free recovery, Identity instead
+measures the extent to which the corrupted
+representation already satisfies the recovery
+criterion.
+Improvements over Identity therefore indicate
+that associative reconstruction can improve
+recovery beyond that achieved by the corrupted
+representation alone.
+
+The similar performance of EN-MN and
+EN-MN-NoHebb suggests that continued Hebbian
+reinforcement offers little additional benefit
+under the evaluated conditions.
+
+Overall, distributed Energy Neurons can acquire
+and retrieve memories in both pixel and pretrained
+representation spaces. In the latter, they achieve
+higher recovery rates and lower reconstruction
+errors than the evaluated baselines without
+relying on an external retrieval gallery.
+
+
+\subsection{Memory Capacity and Computational Efficiency}
+\label{app:distributed_efficiency}
+
+Under a fixed storage budget of $256$~KiB,
+EN-MN and EN-MN-NoHebb remain competitive as
+the number of acquired observations increases
+from $1000$ to $10000$
+(Fig.~\ref{fig:capacity_memory}a,d).
+
+On Omniglot, retrieval accuracy gradually
+decreases with increasing memory load.
+Nevertheless, both variants maintain an
+advantage over conventional associative
+memory baselines across the evaluated
+stream lengths.
+
+On CIFAR-100, the recovery rates of normalized
+Energy Neurons remain relatively stable as
+the number of acquired observations increases.
+This suggests that the distributed energy
+landscapes can retain useful reconstruction
+capabilities even when the number of acquired
+observations substantially exceeds the number
+of available memory components.
+
+The two datasets also exhibit different
+forgetting profiles
+(Fig.~\ref{fig:capacity_memory}c,f).
+On Omniglot, forgetting generally increases
+with memory load, without a consistent
+advantage for Energy Neurons over all
+conventional baselines.
+On CIFAR-100, Energy Neurons exhibit
+substantially lower forgetting than most
+memory-based baselines while maintaining
+competitive recovery rates. Low forgetting alone does not establish
+successful memory retention.
+Identity and models with poor initial
+recovery can also exhibit little or no
+measured forgetting.
+Forgetting must therefore be interpreted
+jointly with retrieval or recovery performance.
+
+Energy Neurons exhibit relatively small
+performance changes across an eightfold
+increase in the persistent storage budget,
+from $64$ to $512$~KiB
+(Fig.~\ref{fig:capacity_memory}b,e).
+In contrast, several conventional associative
+memories benefit substantially from additional
+storage. This suggests that the effective capacity of
+Energy Neurons may depend more on component
+allocation and attractor formation than on
+storage alone. Further investigation is needed
+to understand the mechanisms underlying this
+behavior.
+
+On Omniglot, EN-MN and EN-MN-NoHebb outperform
+Identity even at the smallest evaluated
+storage budget.
+On CIFAR-100, EN-MN-NoHebb achieves a recovery
+rate of $35.32\%$ at $64$~KiB, compared with
+$37.30\%$ at $512$~KiB.
+At $64$~KiB, its recovery rate exceeds that
+of FKM at $512$~KiB ($31.65\%$).
+However, RBF achieves the highest mean
+recovery rate at $512$~KiB ($41.43\%$),
+indicating that the relative advantage of
+Energy Neurons depends on the available
+storage budget.
+
+These results suggest that distributed energy
+landscapes are particularly competitive under
+tight storage constraints, rather than
+uniformly superior across memory budgets.
+
+The improved associative memory performance
+comes at an increased computational cost
+(Table~\ref{tab:memory_efficiency}).
+Compared with our FKM implementation,
+EN-MN requires substantially more acquisition
+time on both datasets.
+Its evaluation time is approximately $7.6$
+times that of FKM on Omniglot and $3.3$
+times that of FKM on CIFAR-100 embeddings.
+
+Disabling Hebbian reinforcement reduces
+acquisition time by factors of approximately
+$8.9$ on Omniglot and $7.5$ on CIFAR-100
+relative to EN-MN, while maintaining
+comparable retrieval or recovery performance.
+
+The acquisition cost of EN-MN-NoHebb is
+comparable to that of Local RBF on Omniglot
+and lower on CIFAR-100 embeddings.
+Iterative relaxation nevertheless remains
+more computationally demanding during
+evaluation.
+
+Under the reference configuration, mean
+evaluation time remains below $0.7$~ms per
+query on Omniglot and $0.2$~ms per query
+on CIFAR-100 embeddings for all Energy
+Neuron variants.
+The latter measurements exclude frozen
+encoder inference and therefore characterize
+associative memory computation rather than
+end-to-end image processing.
+
+Overall, distributed Energy Neurons provide
+a favorable trade-off between persistent
+storage and associative memory performance,
+particularly at small memory budgets.
+Further improving computational efficiency
+remains an important direction for future work.
+
+\begin{figure*}[!t]
+	\centering
 	
 	\includegraphics[width=\textwidth]{
 		figures/capacity_combined.png
@@ -7280,85 +7562,7 @@ without requiring an external retrieval gallery.
 		deviation.
 	}
 	\label{fig:capacity_memory}
-	
 \end{figure*}
-
-
-
-
-
-
-
-
-
-\subsection{Memory Capacity and Computational Efficiency}
-\label{app:distributed_efficiency}
-
-Under a fixed storage budget of $256$~KiB,
-EN-MN and EN-MN-NoHebb maintain competitive
-or higher retrieval accuracy than conventional
-memory-based baselines as the number of acquired
-observations increases from $1000$ to $10000$
-(Fig.~\ref{fig:capacity_memory}(a,d)).
-Their retrieval accuracy gradually decreases
-as more observations are acquired.
-On Omniglot, both variants maintain an advantage
-over the other Energy Neuron configurations
-and conventional baselines across the evaluated
-memory loads.
-On CIFAR-100, the differences between the
-Energy Neuron variants, FKM, and Identity
-are considerably smaller.
-
-Forgetting generally increases with the number
-of acquired observations
-(Fig.~\ref{fig:capacity_memory}(c,f)).
-The Energy Neuron variants exhibit broadly
-similar forgetting, with no consistent advantage
-over all conventional baselines.
-Some baselines exhibit less forgetting but also
-retrieve fewer memories successfully.
-Forgetting should therefore be interpreted jointly
-with retrieval accuracy, since low forgetting may
-reflect poor initial retrieval performance.
-
-The retrieval accuracy of the Energy Neuron
-variants remains relatively stable across an
-eightfold increase in the storage budget, from
-$64$ to $512$~KiB
-(Fig.~\ref{fig:capacity_memory}(b,e)).
-In contrast, several conventional baselines
-benefit from additional storage.
-On Omniglot, EN-MN and EN-MN-NoHebb maintain
-higher retrieval accuracy than Identity even
-at the smallest storage budget.
-On CIFAR-100, however, their performance remains
-close to that of Identity, limiting the evidence
-for a substantial benefit from additional
-associative storage.
-
-These properties come at an increased
-computational cost
-(Table~\ref{tab:memory_efficiency}).
-Compared with our FKM implementation,
-EN-MN requires approximately $370$--$380$
-times longer acquisition and $2.7$--$7.6$
-times longer evaluation.
-The EN-MN-NoHebb variant reduces acquisition
-time approximately eight- to ninefold while
-maintaining comparable retrieval accuracy.
-Since the variants are independently tuned,
-this difference cannot be attributed exclusively
-to Hebbian adaptation.
-
-The acquisition cost of EN-MN-NoHebb is
-comparable to that of Local RBF, although
-iterative relaxation remains more computationally
-demanding during retrieval.
-Nevertheless, mean evaluation time remains
-below $0.7$~ms per query for all Energy Neuron
-variants under the reference configuration.
-
 \subsection{Asymptotic Computational Complexity}
 \label{app:distributed_complexity}
 To complement the empirical timings reported
@@ -7432,11 +7636,10 @@ At fixed relaxation depth, Hebbian adaptation
 increases the acquisition cost without changing
 its asymptotic dependence on memory size and
 representation dimensionality.
-Thus, the observed differences in execution time
-among Energy Neuron variants reflect differences
-in computational constants and memory allocation,
-rather than different asymptotic scaling.
-
+Thus, at fixed relaxation depth, differences
+in execution time among Energy Neuron variants
+reflect differences in the operations performed
+rather than in asymptotic scaling.
 
 Under a fixed persistent storage budget $B$,
 assuming fixed-precision storage, the total number
@@ -7450,11 +7653,95 @@ $\mathcal{O}(TB+d)$, excluding feature extraction.
 In the gallery-based setting, it is
 $\mathcal{O}(TB+Nd)$.
 
-Thus, the computational cost of associative
-reconstruction is determined by the available
-memory budget and relaxation depth rather
-than the number of previously encountered
-observations.
+Thus, under a fixed storage budget and relaxation
+depth, the computational cost of associative
+reconstruction does not grow with the number of
+previously encountered observations.
+
+
+\subsection{Mechanistic Investigation}
+\label{app:distributed_mechanisms}
+
+We investigate how mask-aware distances,
+activation normalization, Hebbian plasticity,
+memory partitioning, and relaxation depth
+influence distributed associative memory.
+
+On Omniglot, introducing mask-aware distances
+or activation normalization individually
+improves retrieval accuracy over EN by
+$0.25$ and $1.01$~pp, respectively.
+Combining both modifications in EN-MN
+increases the improvement to $4.69$~pp
+(Table~\ref{tab:mechanism_memory}).
+All modified variants also reduce mean
+reconstruction error relative to EN.
+
+For CIFAR-100 embeddings, mask-aware and
+ordinary distances are equivalent because
+all representation coordinates are observed.
+Consequently, only three functionally
+distinct Energy Neuron configurations
+are considered in this comparison.
+
+EN-MN improves gallery-free recovery over
+EN by $1.10$~pp, while EN-MN-NoHebb
+improves recovery by $1.16$~pp.
+Both normalized variants also reduce
+reconstruction error relative to EN.
+
+Disabling Hebbian reinforcement maintains
+comparable retrieval and recovery while
+substantially reducing acquisition costs.
+Relative to EN-MN, EN-MN-NoHebb reduces
+acquisition time by factors of approximately
+$8.9$ on Omniglot and $7.5$ on CIFAR-100
+embeddings.
+Since variants use independently selected
+hyperparameters, these comparisons are
+descriptive rather than controlled
+single-factor ablations.
+
+\paragraph{Memory partitioning.}
+The effect of memory partitioning depends
+on the organization of the local energy
+landscapes
+(Fig.~\ref{fig:mechanism_memory}a,d).
+Among the evaluated configurations,
+EN-MN and EN-MN-NoHebb achieve their highest
+mean retrieval and recovery rates at $M=16$
+on both datasets.
+
+Partitioning allows local memory units to
+represent observations within lower-dimensional
+subspaces. Under a fixed storage budget,
+it also changes the number of Gaussian
+components available per unit.
+However, excessive partitioning may limit
+the ability to capture dependencies between
+representation coordinates.
+
+On CIFAR-100, increasing the number of
+memory units from $16$ to $64$ reduces
+the recovery rate of EN from approximately
+$36\%$ to below $1\%$.
+Normalized Energy Neurons are less sensitive
+to this increase, retaining recovery rates
+of approximately $27$--$30\%$ at $M=64$.
+
+These results suggest that activation
+normalization can partially compensate for
+the limitations of excessive partitioning.
+Overall, an intermediate number of local
+memory units appears to offer a better
+balance between local memory capacity
+and the preservation of information across
+representation coordinates.
+Further investigation is needed to understand
+the mechanisms underlying this trade-off.
+
+\paragraph{Relaxation depth.}
+
 \begin{figure*}[!t]
 	\centering
 	
@@ -7462,10 +7749,13 @@ observations.
 		figures/mechanism_combined.png
 	}
 	\caption{
-		Effect of the number of local memory units $M$
-		on retrieval accuracy (a,d), and relaxation
-		depth $T$ on retrieval accuracy (b,e) and
-		evaluation time (c,f), on Omniglot and CIFAR-100.
+		Effect of memory partitioning $M$ (a,d)
+		and relaxation depth $T$ (b,e) on retrieval
+		accuracy for Omniglot (top row) and
+		gallery-free recovery rate for CIFAR-100
+		embeddings (bottom row).
+		Panels (c,f) show evaluation time as a
+		function of relaxation depth.
 		Unless varied, $N=5000$, $B=256$~KiB,
 		$M=16$, and $T=8$.
 		Curves represent means across five seeds,
@@ -7486,15 +7776,17 @@ observations.
 			Mask, Norm., and Hebb indicate mask-aware distances,
 			activation normalization, and Hebbian plasticity,
 			respectively.
-			$\Delta$Acc. and $\Delta$MSE denote changes
-			in retrieval accuracy (percentage points)
-			and reconstruction error.
+			$\Delta$Acc., $\Delta$Rec., and $\Delta$MSE
+			denote changes in retrieval accuracy,
+			recovery rate, and reconstruction error,
+			respectively. Changes in accuracy and
+			recovery are expressed in percentage points.
 			Update and evaluation times are expressed as
 			ratios relative to EN.
 			Results are averaged across five seeds and
 			30 corruption conditions.
-			CIFAR-100 variants use individually tuned
-			hyperparameters.
+			Variants use independently selected
+			hyperparameters on both datasets.
 			Bold indicates the best mean value in each column.
 		}
 		\label{tab:mechanism_memory}
@@ -7505,116 +7797,103 @@ observations.
 		\setlength{\tabcolsep}{3.5pt}
 		\renewcommand{\arraystretch}{1.15}
 		
-	\begin{tabular}{lccc|cccc|cccc}
-		\toprule
-		& & & &
-		\multicolumn{4}{c|}{Omniglot} &
-		\multicolumn{4}{c}{CIFAR-100 embeddings} \\
-		
-		\cmidrule(lr){5-8}
-		\cmidrule(lr){9-12}
-		
-		Model & Mask & Norm. & Hebb
-		& $\Delta$Acc. $\uparrow$
-		& $\Delta$MSE $\downarrow$
-		& Update $\downarrow$
-		& Eval. $\downarrow$
-		& $\Delta$Rec. $\uparrow$
-		& $\Delta$MSE $\downarrow$
-		& Update $\downarrow$
-		& Eval. $\downarrow$ \\
-		
-		& & & &
-		(pp) & & ($\times$) & ($\times$) &
-		(pp) & & ($\times$) & ($\times$) \\
-		
-		\midrule
-		
-		EN
-		& N & N & Y
-		& $0.000$ & $0.000$
-		& $1.000$ & $\mathbf{1.000}$
-		& $0.000$ & $0.000$
-		& $1.000$ & $\mathbf{1.000}$ \\
-		
-		\midrule
-		
-		EN-M
-		& Y & N & Y
-		& $+0.245$ & $-0.090$
-		& $1.026$ & $1.263$
-		& -- & -- & -- & -- \\
-		
-		EN-N
-		& N & Y & Y
-		& $+1.009$ & $-0.202$
-		& $1.204$ & $1.507$
-		& -- & -- & -- & -- \\
-		
-		EN-MN
-		& Y & Y & Y
-		& $+4.688$ & $-0.591$
-		& $1.086$ & $1.605$
-		& $+1.096$ & $-0.023$
-		& $1.015$ & $1.285$ \\
-		
-		EN-MN-NoHebb
-		& Y & Y & N
-		& $\mathbf{+4.884}$ & $\mathbf{-0.594}$
-		& $\mathbf{0.122}$ & $1.307$
-		& $\mathbf{+1.159}$ & $-0.023$
-		& $\mathbf{0.135}$ & $1.235$ \\
-		
-		\bottomrule
-	\end{tabular}
+		\begin{tabular}{lccc|cccc|cccc}
+			\toprule
+			& & & &
+			\multicolumn{4}{c|}{Omniglot} &
+			\multicolumn{4}{c}{CIFAR-100 embeddings} \\
+			
+			\cmidrule(lr){5-8}
+			\cmidrule(lr){9-12}
+			
+			Model & Mask & Norm. & Hebb
+			& $\Delta$Acc. $\uparrow$
+			& $\Delta$MSE $\downarrow$
+			& Update $\downarrow$
+			& Eval. $\downarrow$
+			& $\Delta$Rec. $\uparrow$
+			& $\Delta$MSE $\downarrow$
+			& Update $\downarrow$
+			& Eval. $\downarrow$ \\
+			
+			& & & &
+			(pp) & & ($\times$) & ($\times$) &
+			(pp) & & ($\times$) & ($\times$) \\
+			
+			\midrule
+			
+			EN
+			& N & N & Y
+			& $0.000$ & $0.000$
+			& $1.000$ & $\mathbf{1.000}$
+			& $0.000$ & $0.000$
+			& $1.000$ & $\mathbf{1.000}$ \\
+			
+			\midrule
+			
+			EN-M
+			& Y & N & Y
+			& $+0.245$ & $-0.090$
+			& $1.026$ & $1.263$
+			& -- & -- & -- & -- \\
+			
+			EN-N
+			& N & Y & Y
+			& $+1.009$ & $-0.202$
+			& $1.204$ & $1.507$
+			& -- & -- & -- & -- \\
+			
+			EN-MN
+			& Y & Y & Y
+			& $+4.688$ & $-0.591$
+			& $1.086$ & $1.605$
+			& $+1.096$ & $-0.023$
+			& $1.015$ & $1.285$ \\
+			
+			EN-MN-NoHebb
+			& Y & Y & N
+			& $\mathbf{+4.884}$ & $\mathbf{-0.594}$
+			& $\mathbf{0.122}$ & $1.307$
+			& $\mathbf{+1.159}$ & $-0.023$
+			& $\mathbf{0.135}$ & $1.235$ \\
+			
+			\bottomrule
+		\end{tabular}
 	\end{minipage}
 \end{figure*}
+Increasing relaxation depth improves
+retrieval and recovery for normalized
+Energy Neurons up to $T=8$ on both
+datasets
+(Fig.~\ref{fig:mechanism_memory}b,e).
 
-\subsection{Mechanistic Investigation}
-\label{app:distributed_mechanisms}
+On Omniglot, increasing relaxation depth beyond
+$T=8$ moderately reduces retrieval accuracy.
+The effect is more pronounced on CIFAR-100,
+where increasing $T$ from $8$ to $32$ reduces
+the recovery rate of normalized Energy Neurons
+from approximately $37\%$ to $22$--$23\%$.
 
-Combining activation normalization with mask-aware
-distances improves retrieval accuracy over EN by
-$4.69$~pp on Omniglot and $0.31$~pp on CIFAR-100
-(Table~\ref{tab:mechanism_memory}).
-Neither mechanism alone provides consistent
-retrieval improvements across both datasets.
-However, all modified variants reduce reconstruction
-error relative to EN.
-EN-MN-NoHebb achieves comparable retrieval accuracy
-to EN-MN while requiring approximately $8.9$ and
-$8.4$ times less acquisition time on Omniglot and
-CIFAR-100, respectively.
-Since the variants are independently tuned, these
-differences cannot be attributed exclusively to
-individual mechanisms.
-
-The effect of memory partitioning depends on
-the dataset and architectural configuration
-(Fig.~\ref{fig:mechanism_memory}a,d).
-On Omniglot, EN-MN and EN-MN-NoHebb benefit from
-moderate partitioning, achieving their highest
-retrieval accuracy at $M=16$.
-On CIFAR-100, both variants perform best at $M=4$.
-Further partitioning reduces retrieval accuracy
-for most Energy Neuron variants, whereas EN
-remains relatively insensitive to the number
-of local memory units.
-
-Increasing relaxation depth improves retrieval
-for EN-MN and EN-MN-NoHebb up to $T=8$ on
-Omniglot, but provides little benefit on
-CIFAR-100 (Fig.~\ref{fig:mechanism_memory}b,e).
-Longer relaxation trajectories reduce retrieval
-accuracy for both variants, particularly on
-CIFAR-100.
-Meanwhile, evaluation time increases with
-relaxation depth
+These results show that longer relaxation
+does not necessarily improve associative
+reconstruction. The state produced by additional relaxation need
+not be closer to the original observation.
+Excessive relaxation may suppress
+instance-specific information preserved
+in the corrupted input. At the same time, evaluation becomes more
+computationally expensive as relaxation
+depth increases
 (Fig.~\ref{fig:mechanism_memory}c,f).
-These results favor moderate partitioning and
-relatively short relaxation trajectories,
-balancing retrieval accuracy against
+Additional relaxation steps can therefore
+reduce retrieval performance while increasing
 computational cost.
+
+Overall, the results favor moderate memory
+partitioning and limited relaxation depth.
+Among the evaluated configurations,
+$M=16$ and $T=8$ provide a favorable balance
+between associative memory performance
+and computational cost on both datasets.
 
 \clearpage
 \phantomsection
